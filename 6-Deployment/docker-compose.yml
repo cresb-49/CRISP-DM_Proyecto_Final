@@ -19,5 +19,28 @@ services:
       retries: 10
       start_period: 20s
 
+  pipeline:
+    build:
+      context: ..
+      dockerfile: 6-Deployment/Dockerfile
+    container_name: bts-pipeline
+    restart: "no"
+    environment:
+      DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en 6-Deployment/.env}
+      DB_NAME: ${DB_NAME:-bts_analytics}
+      DB_USER: ${DB_USER:-bts_admin}
+      DB_HOST: citus
+      DB_PORT: 5432
+      DW_READY: /workspace/3-Data Preparation/dw_ready
+      PIPELINE_ROOT: /workspace
+      PIPELINE_ARTIFACTS: /workspace/6-Deployment/results
+    volumes:
+      - ..:/workspace
+    working_dir: /workspace
+    depends_on:
+      citus:
+        condition: service_healthy
+    command: ["python", "6-Deployment/run_pipeline.py"]
+
 volumes:
   citus_data:

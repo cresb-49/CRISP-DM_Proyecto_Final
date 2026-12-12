@@ -1,0 +1,14 @@
+# Dependencias compartidas por los notebooks de transformación/preparación
+# y el cargador de PostgreSQL/Citus.
+duckdb>=1.1,<2
+ipykernel>=6.29,<7
+matplotlib>=3.8,<4
+nbconvert>=7.16,<8
+numpy>=1.26,<3
+pandas>=2.2,<3
+pyarrow>=17,<22
+psycopg[binary]>=3.2,<4
+reportlab>=4.2,<5
+scikit-learn>=1.3,<2
+joblib>=1.3,<2
+scipy>=1.13,<2
