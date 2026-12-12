@@ -1,3 +1,13 @@
 .venv
 Data Set.zip
 temp_validacion.duckdb
+temp_validacion.duckdb.tmp
+
+# Salidas generadas por el ETL de vuelos (no versionar)
+/3-Data Preparation/clean/
+/3-Data Preparation/cuarentena/
+/3-Data Preparation/dw_ready/
+/3-Data Preparation/temp_validacion.duckdb
+/3-Data Preparation/temp_validacion.duckdb.wal
+/6-Deployment/.env
+/2-Data Understanding/Data Set/
