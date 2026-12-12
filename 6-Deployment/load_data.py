@@ -188,7 +188,6 @@ def main() -> None:
     if not files:
         raise FileNotFoundError(f"No hay Parquet preparados en {dw_ready}")
 
-    total_history = int(os.getenv("TOTAL_HISTORICO", "67837175"))
     total_months = int(os.getenv("TOTAL_MESES", "131"))
     max_months = int(os.getenv("MAX_MESES", "12"))
 
@@ -202,10 +201,10 @@ def main() -> None:
         SELECT anio, mes, COUNT(*) AS expected
         FROM source GROUP BY anio, mes ORDER BY anio, mes
     """).df()
-    if len(inventory) != total_months or int(inventory.expected.sum()) != total_history:
+    if len(inventory) != total_months:
         raise ValueError(
-            f"Conteos de origen inesperados: {len(inventory)} meses, "
-            f"{int(inventory.expected.sum())} filas"
+            f"Número de meses de origen inesperado: {len(inventory)} "
+            f"(esperados: {total_months})"
         )
 
     with get_connection() as conn:

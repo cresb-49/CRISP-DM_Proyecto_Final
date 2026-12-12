@@ -37,6 +37,12 @@ NOTEBOOKS = [
 def execute_notebook(source: Path, destination: Path) -> None:
     if not source.is_file():
         raise FileNotFoundError(f"No se encontró el notebook: {source}")
+    if destination.is_file():
+        print(
+            f"\n== Reutilizando {destination.relative_to(ROOT)} (ya existe) ==",
+            flush=True,
+        )
+        return
     command = [
         sys.executable,
         "-m",
@@ -144,8 +150,11 @@ def main() -> None:
         executed.append(destination)
 
     pdf_path = ARTIFACTS / "resultados_pipeline.pdf"
-    make_pdf(executed, pdf_path)
-    print(f"\nPDF generado: {pdf_path}", flush=True)
+    if pdf_path.is_file():
+        print(f"\nReutilizando PDF existente: {pdf_path}", flush=True)
+    else:
+        make_pdf(executed, pdf_path)
+        print(f"\nPDF generado: {pdf_path}", flush=True)
 
     # El script usa los Parquet DW producidos por el ETL y conecta a PostgreSQL
     # dentro de la red Compose (DB_HOST=citus).

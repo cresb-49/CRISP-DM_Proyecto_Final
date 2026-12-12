@@ -26,6 +26,6 @@ El SQL de inicio habilita Citus. `load_data.py` crea los esquemas `dw` y `audit`
 
 El modelo refleja los campos que realmente produce `3-Data Preparation/02_etl.ipynb`. No fabrica número de vuelo, tiempos de operación real, rodajes ni descripciones de catálogos que no existan en esos Parquet. Los campos de dimensiones sin dato disponible se omiten o quedan representados solo por la información observada.
 
-`MAX_MESES` limita los meses a cargar; `TOTAL_MESES` y `TOTAL_HISTORICO` ajustan las validaciones de conteos del cargador. El puerto local predeterminado de Citus es `15433`. Para el conjunto de datos actual, que no contiene octubre de 2020, ajusta esos totales si difieren de los valores predeterminados.
+`MAX_MESES` limita los meses a cargar y `TOTAL_MESES` valida la cantidad de meses de origen. No se valida el total de filas, ya que puede variar entre conjuntos de datos. El puerto local predeterminado de Citus es `15433`. Para el conjunto de datos actual, que no contiene octubre de 2020, ajusta `TOTAL_MESES` si difiere del valor predeterminado.
 
 Para iniciar solo la base sin disparar el pipeline, ejecuta `docker compose ... up -d citus`. Los datos persisten en `citus_data`; `docker compose down -v` elimina permanentemente el volumen y la base.

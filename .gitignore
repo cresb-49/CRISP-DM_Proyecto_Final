@@ -12,4 +12,10 @@ temp_validacion.duckdb.tmp
 /3-Data Preparation/temp_validacion.duckdb
 /3-Data Preparation/temp_validacion.duckdb.wal
 /6-Deployment/.env
+/6-Deployment/results
 /2-Data Understanding/Data Set/
+2-Data Understanding/causas_k6_2013_2023_anual.csv
+2-Data Understanding/causas_k6_aeropuerto_anio_2013_2023.csv
+.gitignore
+2-Data Understanding/pn6_puntualidad_cancelados_desviados.csv
+2-Data Understanding/causas_k6_aeropuerto_anio_2013_2023.parquet

@@ -32,6 +32,8 @@ services:
       DB_HOST: citus
       DB_PORT: 5432
       DW_READY: /workspace/3-Data Preparation/dw_ready
+      TOTAL_MESES: ${TOTAL_MESES:-131}
+      MAX_MESES: ${MAX_MESES:-12}
       PIPELINE_ROOT: /workspace
       PIPELINE_ARTIFACTS: /workspace/6-Deployment/results
     volumes:
