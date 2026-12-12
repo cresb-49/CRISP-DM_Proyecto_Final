@@ -1,7 +1,7 @@
 # Fase 1 — Business Understanding
 
 **Proyecto:** Análisis de puntualidad y operaciones aéreas en Estados Unidos, 2013–2023  
-**Estado (actualizado 12-dic-2026):** se mantiene la formulación de trabajo O1–O5; el nuevo flujo de preparación selecciona 35 campos, por lo que deben revisarse alcance, KPIs y compatibilidad con los resultados anteriores antes de aprobarlos.
+**Estado de la fase:** se documentan cinco objetivos de trabajo (O1–O5), KPIs y criterios de aceptación. El ETL y el experimento predictivo ya se ejecutaron con la selección actual de 35 campos; la definición de O4 frente a la referencia a clima/geografía y los umbrales de aceptación predictiva siguen siendo decisiones de alcance por formalizar.
 **Fuentes examinadas:** enunciado `Proyecto Final Analisis De Datos.docx.pdf`; `1-Bussines Understandig/Bussines Understandig.docx` (texto extraído temporalmente para revisión); `Guia Informe Final.md`.
 
 ## 1. Problema de negocio
@@ -26,7 +26,7 @@ El documento del proyecto enumera **cinco objetivos específicos**. Para este MD
 | O4 | Evaluar la clasificación preventiva de retrasos de llegada de al menos 15 minutos usando información disponible antes de la salida programada. | Comparación de clasificadores, baseline, métricas y matriz de confusión con partición temporal. |
 | O5 | Evaluar la clasificación de cancelaciones usando información disponible antes de la salida programada. | Comparación de clasificadores, baseline, métricas y matriz de confusión con partición temporal. |
 
-**Inconsistencia conservada para resolución:** otra sección del Business Understanding dice que O1–O4 se abordarán mediante análisis descriptivo, temporal, espacial y correlacional, y vincula el trabajo con clima/geografía. Esa descripción no coincide con el listado específico, que define O4 como predictivo, ni explica claramente el papel de O5. La formulación de trabajo de este documento mantiene O4 = retraso y O5 = cancelación porque coincide con la descripción detallada de ambos objetivos y con el experimento ejecutado [D2]. El equipo debe corregir la fuente antes de entregar la versión definitiva.
+**Inconsistencia conservada para resolución:** otra sección del Business Understanding dice que O1–O4 se abordarán mediante análisis descriptivo, temporal, espacial y correlacional, y vincula el trabajo con clima/geografía. Esa descripción no coincide con el listado específico, que define O4 como predictivo, ni explica claramente el papel de O5. La formulación de trabajo de este documento mantiene O4 = retraso y O5 = cancelación porque coincide con la descripción detallada de ambos objetivos y con el experimento ejecutado [D9]. Esta inconsistencia debe resolverse en la documentación de alcance antes de considerar cerrada la definición del proyecto.
 
 El proyecto solicita al menos cuatro objetivos; como el documento del grupo desarrolla cinco (O1–O5) y ya existe un experimento para O4/O5, este MD registra **cinco objetivos**. No se elimina O5 ni se reduce el alcance sin aprobación del equipo.
 
@@ -74,7 +74,7 @@ Criterios documentados para el producto analítico:
 
 **Criterios aún no especificados:** no se establece un valor mínimo aceptable para precision, recall, F1, ROC-AUC o average precision; tampoco se define el costo relativo de falsos positivos y falsos negativos. Por ello, la evaluación de O4/O5 puede describirse, pero la aceptación de los modelos no se puede declarar objetivamente hasta que el equipo acuerde esos umbrales. El resultado actual de O5 es débil y no respalda uso operativo sin una nueva evaluación de utilidad.
 
-**Pendiente de coherencia:** se retiró K8 por falta de datos o definición aprobada, pero se mantiene una vista requerida de programado vs. real. El equipo debe precisar si la vista será descriptiva (comparación de horarios y tiempos observados) o si se elimina/ajusta el requisito; no debe etiquetarse automáticamente como KPI K8.
+**Pendiente de coherencia:** se retiró K8 por falta de datos o definición aprobada, pero se mantiene una vista requerida de programado vs. real. Para mantener la coherencia del informe, la vista debe definirse como descriptiva o retirarse del alcance; no corresponde presentarla como KPI K8 sin una definición aprobada.
 
 El plan estima seis hitos CRISP-DM y 90–140 horas-persona. Las validaciones V1–V6 abarcan alcance, calidad, ETL, modelo dimensional, evaluación y despliegue.
 
@@ -87,18 +87,24 @@ El plan estima seis hitos CRISP-DM y 90–140 horas-persona. Las validaciones V1
 | Data Analyst | Randy Sum / Alexis Ovalle | EDA, análisis descriptivo/correlacional, patrones e interpretación. |
 | Data Engineering | Mario Cano / Pedro Gordillo | SQL, Docker, ETL, carga masiva y conciliación de conteos. |
 
-## 8. Pendientes auditables de esta fase
+## 8. Limitaciones y aspectos no resueltos al cierre
 
-- [ ] Corregir en el documento fuente la sección que describe O1–O4 como análisis descriptivos/correlacionales, para alinearla con O4 predictivo y O5 cancelación o aclarar explícitamente el alcance de clima/geografía.
-- [ ] Ratificar formalmente los cinco objetivos O1–O5 y las preguntas de negocio correspondientes.
-- [ ] Acordar métricas y umbrales de aceptación para O4/O5, incluyendo el costo de falsos positivos y falsos negativos.
-- [ ] Resolver la relación entre K8 retirado y la vista del dashboard programado vs. real.
-- [ ] Confirmar el universo exacto de K1 y las medidas M01–M17 como especificación oficial.
-- [ ] Identificar validadores reales/académicos y registrar pruebas de usuario cuando se ejecuten.
-- [ ] Confirmar fuentes externas efectivamente integradas; no atribuir al análisis actual variables de clima o coordenadas que no entran en el modelo predictivo.
+- **Por completar:** Corregir en el documento fuente la sección que describe O1–O4 como análisis descriptivos/correlacionales, para alinearla con O4 predictivo y O5 cancelación o aclarar explícitamente el alcance de clima/geografía.
+- **Por completar:** Ratificar formalmente los cinco objetivos O1–O5 y las preguntas de negocio correspondientes.
+- **Por completar:** Acordar métricas y umbrales de aceptación para O4/O5, incluyendo el costo de falsos positivos y falsos negativos.
+- **Por completar:** Resolver la relación entre K8 retirado y la vista del dashboard programado vs. real.
+- **Por completar:** Confirmar el universo exacto de K1 y las medidas M01–M17 como especificación oficial.
+- **Por completar:** Identificar validadores reales/académicos y registrar pruebas de usuario cuando se ejecuten.
+- **Por completar:** Confirmar fuentes externas efectivamente integradas; no atribuir al análisis actual variables de clima o coordenadas que no entran en el modelo predictivo.
 
 ## 9. Revisión y trazabilidad
 
 La formulación O1–O5 y los criterios se revisaron contra `1-Bussines Understandig/Bussines Understandig.docx` y el informe de proyecto. Se mantiene una sola formulación de trabajo: O4 = retraso de llegada ≥15 minutos y O5 = cancelación. La contradicción en el alcance descriptivo/correlacional se conserva como pendiente explícito, en vez de mezclar ambas definiciones.
 
-El experimento temporal de O4/O5 está documentado en [D2] `3-Data Preparation/10_modelos_predictivos_BTS_prediccion.ipynb`, RUN_ID `20261211T073650_883646Z`. Train: 2013–2021; validación: 2022; test: 2023. Las métricas se reportan en `04 Modeling.md`, `05 Evaluation.md` e `Informe final.md`; este documento no establece umbrales de éxito que no estén aprobados por el equipo.
+El análisis de cancelaciones actualizado está documentado en [D10] `2-Data Understanding/02_Analisis_Datos_Parquets.ipynb` (muestra aleatoria del 25%, entrenamiento hasta 2020, validación 2021). Sustituye como referencia descriptiva del resultado O5 al experimento anterior [D9], que se conserva como ejecución histórica separada. No modifica los objetivos de negocio ni constituye aprobación operativa: sus métricas siguen siendo bajas y el notebook tiene una discrepancia entre el texto interpretativo y la salida ejecutada.
+
+## Actualización final a partir del notebook de análisis — 12 de diciembre de 2026
+
+El notebook final [D10] confirma que el proyecto cuenta con resultados descriptivos históricos sobre los Parquet disponibles y con una evaluación exploratoria de cancelaciones que usa variables disponibles antes del despegue. La referencia de puntualidad global es 81.17% entre vuelos operados y 79.35% cuando se incluyen cancelados y desviados en el denominador; la brecha es 1.82 puntos porcentuales. Estos valores aclaran la definición de KPI, pero siguen sujetos a la selección de archivos de la notebook.
+
+El resultado de O5 ejecutado usa un umbral de 0.16 y obtiene precision 0.0255, recall 0.5753, F1 0.0489, ROC-AUC 0.5839 y PR-AUC 0.0254. No hay umbrales de aceptación aprobados por el equipo y la precision es insuficiente para recomendar alertas operativas. O1 tampoco se da por cerrado: el ranking de aeropuertos del notebook presenta tasas incompatibles con los indicadores globales, por lo que debe recalcularse antes de priorizar recursos. [D10]

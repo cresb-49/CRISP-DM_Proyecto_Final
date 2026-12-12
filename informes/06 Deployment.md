@@ -1,8 +1,8 @@
 # Fase 6 — Deployment
 
 **Proyecto:** BTS On-Time Performance, 2013–2023  
-**Estado (revisión 12-dic-2026):** PostgreSQL conserva evidencia de una carga de 131 meses de una versión anterior de `dw_ready`. El nuevo ETL local no está conciliado ni se ha demostrado que se haya cargado. Dashboard, publicación, manual operativo y aceptación de usuarios no localizados.
-**Fuentes examinadas:** enunciado; Business Understanding; `3-Data Preparation/Untitled0.ipynb` (outputs de celdas 76–95); inventario de carpetas `6-Deployment` y raíz del proyecto.
+**Estado de la fase:** el repositorio incluye un pipeline Docker que ejecuta la transformación, la exploración de calidad, el ETL, la generación de un PDF de resultados y la carga por lotes a PostgreSQL/Citus. El ETL actual ya concilia 67,837,504 filas limpias y 48 en cuarentena. No se encontró evidencia de una ejecución integral del pipeline con esta versión, ni de dashboard publicado, pruebas con usuarios o manual operativo completo.
+**Fuentes examinadas:** enunciado; Business Understanding; `3-Data Preparation/04_Validacion_y_Carga_Piloto.ipynb` (outputs de celdas 76–95); inventario de carpetas `6-Deployment` y raíz del proyecto.
 
 ## 1. Objetivo de la fase
 
@@ -15,7 +15,7 @@ Integrar resultados analíticos en un proceso de consulta, publicar los canales 
 - Actualización por lotes y documentación de linaje.
 - Repositorio GitHub, manual técnico y presentación final de 10–15 minutos.
 
-La actualización [D4] acredita una carga histórica completa del inventario disponible para una generación anterior del dataset. La revisión de las capas locales [D8] encontró `clean` y `cuarentena` sin partición 2022, y un `dw_ready` que conserva ese año sin coincidir con `clean`. Por tanto, no se ha acreditado la carga de la nueva versión. La carpeta `6-Deployment` contiene ahora scripts Docker y de carga, pero no dashboard publicado, URL ni manual operativo completo.
+El proyecto cuenta con `docker-compose.yml`, `run_pipeline.py` y `load_data.py` para automatizar el flujo desde los notebooks hasta la base. Los outputs históricos acreditan una carga piloto, no una carga completa de la versión actual. Además, el valor predeterminado `TOTAL_HISTORICO` del cargador sigue en 67,837,175, mientras el nuevo `dw_ready` tiene 67,837,504; debe actualizarse o pasarse mediante configuración antes de que la carga automática supere su validación inicial. No se encontró dashboard publicado, URL ni manual operativo completo.
 
 ## 3. Requisitos mínimos del dashboard
 
@@ -63,29 +63,33 @@ flowchart LR
 - Manual técnico de instalación.
 - Presentación final de 10–15 minutos.
 
-## 7. Criterio de salida de fase
+## 7. Conclusión de la fase
 
-La fase se considerará documentada cuando se pueda acceder al tablero según el público definido; los seis elementos mínimos estén implementados; todos los KPIs coincidan con SQL; se haya completado la prueba de despliegue; existan manual y repositorio; y estén asignados responsables de actualización y monitoreo.
+La automatización local y los componentes de carga están implementados, pero el despliegue analítico no se considera completado. Para cerrar esta fase se requiere ejecutar el pipeline con el conteo vigente, validar la carga integral, publicar el dashboard, conciliar sus KPIs con SQL y documentar accesos, operación, monitoreo y pruebas con usuarios.
 
-## 8. Pendientes auditables
+## 8. Acciones recomendadas para completar el despliegue
 
-- [ ] Incorporar URL y capturas legibles del dashboard.
-- [ ] Registrar resultado de conciliación SQL vs. tablero para cada KPI.
-- [ ] Documentar publicación, accesos, Docker, dependencias e instalación.
-- [ ] Confirmar disponibilidad del repositorio y dataset final versionado.
-- [ ] Adjuntar pruebas de usuarios y resolución de bloqueos.
-- [ ] Definir monitoreo, frecuencia de actualización, responsable y rollback.
-- [ ] Preparar PDF formal y presentación final cuando fases anteriores estén aprobadas.
+- **Por completar:** Incorporar URL y capturas legibles del dashboard.
+- **Por completar:** Registrar resultado de conciliación SQL vs. tablero para cada KPI.
+- **Por completar:** Documentar publicación, accesos, Docker, dependencias e instalación.
+- **Por completar:** Confirmar disponibilidad del repositorio y dataset final versionado.
+- **Por completar:** Adjuntar pruebas de usuarios y resolución de bloqueos.
+- **Por completar:** Definir monitoreo, frecuencia de actualización, responsable y rollback.
+- **Por completar:** Preparar PDF formal y presentación final cuando fases anteriores estén aprobadas.
 
 ## Nota de referencia
 
-La evidencia de PostgreSQL, esquema dimensional, carga piloto y carga histórica anterior proviene de outputs guardados de `3-Data Preparation/Untitled0.ipynb` [D1, D4]. La revisión de las capas locales actuales está documentada en [D8]. No se encontró evidencia de dashboard publicado, URL accesible ni de que la nueva salida ETL haya sido cargada a PostgreSQL.
+La validación de la carga piloto se encuentra en `3-Data Preparation/04_Validacion_y_Carga_Piloto.ipynb`. La automatización de despliegue está descrita en `6-Deployment/README.md`, `run_pipeline.py` y `load_data.py`. La auditoría del ETL actual se documenta en `3-Data Preparation/02_etl.ipynb`; no se encontró evidencia de una carga integral actual ni de dashboard publicado o validación con usuarios.
 
 
-## Revisión general — 11 de diciembre de 2026
+## Antecedente de carga histórica
 
-La evidencia de `Untitled0.ipynb` cambió el estado de la base dimensional: la ejecución del pipeline registra **131 meses cargados, 67,837,175 vuelos, cero pendientes y 100.0000% de avance**. El tiempo acumulado reportado es 9,910.34 segundos; la base ocupa 13 GB incluyendo datos e índices, con 928 MB de WAL al cierre. [D4]
+Una ejecución anterior registró 67,837,175 vuelos distribuidos en los 131 meses disponibles, con 100% de avance. Ese resultado corresponde a una generación anterior de `dw_ready`; no acredita la carga del conjunto actual de 67,837,504 filas. La ausencia de octubre de 2020 se mantiene en ambas versiones.
 
-Esta carga corresponde a una generación anterior del conjunto. El inventario local mantiene la ausencia de octubre de 2020 y el nuevo ETL no está cerrado: sus archivos `clean`/`cuarentena` actuales no incluyen 2022, mientras que `dw_ready` sí la conserva. No se afirma que esa salida esté desplegada. Tampoco se encontró dashboard publicado, URL accesible, manual operativo, monitoreo programado ni aceptación de usuarios. Los modelos predictivos de [D2] no deben tratarse como servicio productivo: los scores no son probabilidades calibradas, la muestra no equivale a censo y el clasificador de cancelaciones tiene baja precisión.
+## Actualización final de resultados que deben exponerse — 12 de diciembre de 2026
 
-**Referencia añadida:** [D4] `3-Data Preparation/Untitled0.ipynb`, celdas 99–102.
+El notebook final [D10] añade cifras para el informe y futuras vistas del tablero: puntualidad global válida de 81.17%, puntualidad penalizada de 79.35%, tasas temporales agregadas y distribución de causas. Antes de publicar estos indicadores, se debe fijar una única definición de denominador y reproducirlos en SQL sobre la versión elegida del modelo. La discrepancia del ranking aeroportuario y la lectura potencialmente duplicada de archivos mensuales/anuales impiden publicar O1 como ranking oficial.
+
+El modelo de cancelaciones de [D10] alcanza recall de 57.53% y precision de 2.55% con el umbral seleccionado. Si se muestra en el dashboard, debe etiquetarse como experimento y no emitir alertas operativas; además, deben corregirse las diferencias entre la salida ejecutada y la conclusión escrita en la notebook. Esta actualización no cambia el estado de despliegue: siguen sin localizarse URL de tablero, carga integral actual en PostgreSQL ni pruebas de usuarios.
+
+**[D10]** `2-Data Understanding/02_Analisis_Datos_Parquets.ipynb`, referencia final para los resultados exploratorios y el experimento actualizado de O5.

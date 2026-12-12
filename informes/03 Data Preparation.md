@@ -1,12 +1,12 @@
 # Fase 3 — Data Preparation
 
 **Proyecto:** BTS On-Time Performance, 2013–2023  
-**Estado (12-dic-2026):** existe un nuevo flujo propuesto en `02_etl.ipynb` y archivos locales de varias capas, pero la generación actual está incompleta y no supera la conciliación de conteos. La carga histórica en PostgreSQL documentada anteriormente corresponde a otra versión de `dw_ready`; no se ha demostrado que incluya la salida nueva.
-**Fuentes examinadas:** `2-Data Understanding/01_Transformacion_CSV_Parquet.ipynb`; Parquet mensuales locales; `3-Data Preparation/02_etl.ipynb`; Parquet locales en `clean/`, `cuarentena/` y `dw_ready/`; `Untitled0.ipynb`; `6-Deployment/`.
+**Estado de la fase:** el flujo ETL de `02_etl.ipynb` se ejecutó sobre los 131 archivos mensuales disponibles y regeneró `clean`, `cuarentena` y `dw_ready`. Los conteos concilian: 67,837,552 filas de origen = 67,837,504 limpias + 48 en cuarentena; `dw_ready` contiene las mismas 67,837,504 filas de `clean`. La ausencia de octubre de 2020 se debe a que ese archivo no está en la fuente.
+**Fuentes examinadas:** `2-Data Understanding/01_Transformacion_CSV_Parquet.ipynb`; Parquet mensuales locales; `3-Data Preparation/02_etl.ipynb`; Parquet regenerados en `clean/`, `cuarentena/` y `dw_ready/`; `3-Data Preparation/04_Validacion_y_Carga_Piloto.ipynb`; `6-Deployment/`.
 
 ## 1. Objetivo y flujo actual
 
-La transformación nueva parte de 131 Parquet mensuales con **35 columnas** seleccionadas desde BTS, tipa los campos, valida reglas, separa filas a `clean` y `cuarentena` y deriva `dw_ready`. La tabla dimensional, los modelos y los indicadores solo deben consumir una versión completa y reconciliada.
+La transformación nueva parte de 131 Parquet mensuales con **35 columnas** seleccionadas desde BTS, tipa los campos, valida reglas, separa filas a `clean` y `cuarentena` y deriva `dw_ready`. La salida `dw_ready` constituye la versión analítica preparada para el modelado y la carga dimensional. El experimento predictivo se ejecutó posteriormente sobre esta capa.
 
 ```mermaid
 flowchart LR
@@ -34,41 +34,46 @@ El notebook `01_Transformacion_CSV_Parquet.ipynb` genera también Parquet consol
 | Nulos estructurales | Conservar nulos cuando son aplicables por estado del vuelo; no imputar causas ni llegada por defecto. |
 | Horas y derivaciones | Interpretar `2400` como medianoche, crear calendario/festivos, zonas horarias y horarios programados UTC. |
 
-Las reglas están presentes en el código, pero `02_etl.ipynb` no contiene outputs guardados de una ejecución completa. Por ello se describen como reglas implementadas en el notebook, no como controles aprobados por una corrida exitosa.
+La ejecución guardada completó los once años presentes en la fuente y generó las tres capas. La auditoría verificó la conciliación de conteos y reportó cero incidencias en las reglas estructurales enumeradas, con 21 duplicados exactos contabilizados en cuarentena.
 
 ## 3. Estado observado de los archivos
 
-El 12 de diciembre se contaron las filas de los Parquet locales directamente. Los valores muestran que las capas no provienen de una única ejecución completa:
+Los outputs de la ejecución del ETL registran el siguiente resultado para las capas regeneradas:
 
 | Capa | Archivos por año | Filas observadas | Estado |
 |---|---:|---:|---|
 | `parquet_anio/` mensual | 131 | 67,837,552 | Inventario de fuente disponible; falta octubre de 2020. |
-| `clean/` | 10 | 61,108,386 | Faltan las salidas de 2022. |
-| `cuarentena/` | 10 | 41 | Faltan las salidas de 2022; cifra parcial, no total histórico. |
-| `dw_ready/` | 11 | 67,837,518 | Incluye una partición 2022 aunque no existe en `clean`; mezcla de generaciones. |
+| `clean/` | 11 | 67,837,504 | Se regeneraron los años 2013–2023 con los meses disponibles. |
+| `cuarentena/` | 11 | 48 | Incluye 21 duplicados exactos y otros registros rechazados por las reglas del ETL. |
+| `dw_ready/` | 11 | 67,837,504 | Generado desde `clean`; conteo idéntico. |
 
-La conciliación esperada es `raw = clean + cuarentena` y `clean = dw_ready`. Ninguna de las dos se puede acreditar con el estado local: faltan 6.7 millones de filas de 2022 en `clean` y `cuarentena`, mientras `dw_ready` aún conserva una partición de ese año. Además, la salida de `dw_ready` (67,837,518) no coincide con la ejecución anterior reportada (67,837,175). No se debe usar el conteo actual como cifra oficial ni presentar el 100% de carga histórica anterior como si cubriera esta versión.
+La conciliación quedó verificada: `raw = clean + cuarentena` (67,837,552 = 67,837,504 + 48) y `clean = dw_ready`. La cuarentena representa aproximadamente 0.0001% del total de origen. Los 21 duplicados exactos están identificados; la selección de 35 campos no permite asegurar deduplicación operativa cuando dos registros de un mismo vuelo difieren en algún atributo.
 
 ## 4. Dependencias de versiones anteriores
 
-Una generación previa de `dw_ready`, examinada en `Untitled0.ipynb`, reportó 67,837,175 registros, 58 columnas y carga de los 131 meses disponibles en PostgreSQL. Ese resultado es evidencia válida de aquella ejecución, pero la selección actual de 35 columnas excluye número de vuelo, horarios reales, duración real y tiempos de taxi. El esquema y los agregados no son intercambiables sin una comparación de columnas y conteos.
+Una generación previa de `dw_ready`, examinada en `04_Validacion_y_Carga_Piloto.ipynb`, reportó 67,837,175 registros, 58 columnas y carga de los 131 meses disponibles en PostgreSQL. Ese resultado es evidencia válida de aquella ejecución, pero la selección actual de 35 columnas excluye número de vuelo, horarios reales, duración real y tiempos de taxi. El esquema y los agregados no son intercambiables sin una comparación de columnas y conteos.
 
-Las curvas de modelos y los indicadores EDA documentados en otras fases fueron calculados con versiones anteriores. La nueva transformación no ha sido usada para volver a entrenar o evaluar los modelos, recalcular KPIs ni actualizar la base de datos, según la evidencia disponible.
+El experimento de clasificación de `03_modelos_predictivos.ipynb` utiliza la salida `dw_ready` generada por este ETL. La carga piloto y la automatización de carga histórica están documentadas en los materiales de validación y despliegue; la ejecución completa de una carga PostgreSQL con la versión actual debe distinguirse de la validación local del ETL.
 
-## 5. Criterios para cerrar la fase
+## 5. Resultado y recomendaciones
 
-- [ ] Ejecutar de principio a fin la transformación y el ETL sobre los 131 archivos mensuales.
-- [ ] Eliminar o mover de forma controlada salidas antiguas para evitar que particiones obsoletas se mezclen con las nuevas.
-- [ ] Verificar presencia de 11 años en `clean`, `cuarentena` y `dw_ready`; octubre 2020 debe seguir ausente por falta de fuente.
-- [ ] Guardar outputs y log de ejecución, incluyendo conteos por año y mes y por motivo de cuarentena.
-- [ ] Acreditar `raw = clean + cuarentena`, `clean = dw_ready` y cero registros de auditoría no justificados.
-- [ ] Comparar el esquema actual con PostgreSQL, notebooks EDA y predicción; decidir la versión de datos oficial.
-- [ ] Cargar la versión reconciliada a PostgreSQL y documentar el conteo actualizado.
-- [ ] Recalcular métricas y figuras derivadas de los datos después de fijar la versión.
+- El conjunto procesado contiene 67,837,504 registros válidos y 48 registros en cuarentena, a partir de 67,837,552 filas raw.
+- Las capas `clean` y `dw_ready` concilian y contienen once particiones anuales, con octubre de 2020 ausente porque no existe en la fuente.
+- La cuarentena es acotada, aunque sus 48 registros deben conservarse con sus motivos para auditoría.
+- Para una deduplicación por vuelo más sólida se requiere recuperar un identificador operativo, como número de vuelo, que no forma parte de las 35 columnas seleccionadas.
+- Las métricas de análisis y los modelos predictivos deben vincularse a la versión de datos y al identificador de ejecución correspondiente.
 
 ## Referencias de evidencia
 
 - **[D6]** `2-Data Understanding/01_Transformacion_CSV_Parquet.ipynb`; selección de 35 variables, Parquet mensual/anual y control de inventario.
-- **[D7]** `3-Data Preparation/02_etl.ipynb`; nuevo flujo y reglas declaradas. El notebook carece de salidas guardadas.
-- **[D8]** Conteo local de Parquet de `parquet_anio/`, `clean/`, `cuarentena/` y `dw_ready/`, realizado el 12-dic-2026.
-- **[D1]** `3-Data Preparation/Untitled0.ipynb`; generación anterior de `dw_ready` y carga a PostgreSQL, no equivalente al flujo nuevo.
+- **[D7]** `3-Data Preparation/02_etl.ipynb`; ejecución auditada con conteos conciliados y capas regeneradas.
+- **[D8]** Auditoría local de `parquet_anio/`, `clean/`, `cuarentena/` y `dw_ready/`, realizada el 12-dic-2026; verifica 67,837,552 filas raw, 67,837,504 limpias, 48 en cuarentena y 67,837,504 en `dw_ready`.
+- **[D1]** `3-Data Preparation/04_Validacion_y_Carga_Piloto.ipynb`; generación anterior de `dw_ready` y carga a PostgreSQL, no equivalente al flujo nuevo.
+
+## Actualización final para trazabilidad analítica — 12 de diciembre de 2026
+
+El notebook final de análisis [D10] recorre los Parquet disponibles y ofrece resultados de perfilado y métricas para el informe. Estos análisis no regeneran ni alteran las capas ETL: la referencia de preparación sigue siendo la ejecución auditada de `02_etl.ipynb` [D7]. Por tanto, los resultados agregados de [D10] se identifican como exploratorios sobre los archivos fuente, y no como una conciliación independiente de `clean` y `dw_ready`.
+
+La exploración encontró 21 duplicados exactos adicionales en los archivos mensuales y señala que no se deben mezclar los Parquet mensuales con los consolidados anuales al contar vuelos. El proceso ETL ya puso en cuarentena 21 duplicados exactos dentro de sus 48 registros rechazados. No se asume que ambas detecciones sean idénticas registro a registro sin una conciliación de llaves y archivos. La capa analítica final mantiene 67,837,504 filas. [D7, D10]
+
+**[D10]** `2-Data Understanding/02_Analisis_Datos_Parquets.ipynb`, fuente del último perfilado exploratorio y de los indicadores incorporados al informe final.
