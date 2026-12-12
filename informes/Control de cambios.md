@@ -138,4 +138,4 @@ Se revisaron `2-Data Understanding/01_Transformacion_CSV_Parquet.ipynb`, el nuev
 
 ### Archivos modificados
 
-`01 Business Understanding.md`; `02 Data Understanding.md`; `03 Data Preparation.md`; `04 Modeling.md`; `05 Evaluation.md`; `06 Deployment.md`; `Informe final.md`; `Control de cambios.md`.
+`01 Business Understanding.md`; `02 Data Understanding.md`; `03 Data Preparation.md`; `04 Modeling.md`; `05 Evaluation.md`; `06 Deployment.md`; `Informe final.md`; `Control de cambios.md`; `Contexto de continuidad.md`.
