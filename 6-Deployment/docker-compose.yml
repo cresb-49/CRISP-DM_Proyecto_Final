@@ -1,0 +1,23 @@
+services:
+  citus:
+    image: citusdata/citus:12.1
+    container_name: bts-citus
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-bts_analytics}
+      POSTGRES_USER: ${DB_USER:-bts_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en 6-Deployment/.env}
+    ports:
+      - "${POSTGRES_PORT:-15433}:5432"
+    volumes:
+      - citus_data:/var/lib/postgresql/data
+      - ./init/01-citus.sql:/docker-entrypoint-initdb.d/01-citus.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+volumes:
+  citus_data:
