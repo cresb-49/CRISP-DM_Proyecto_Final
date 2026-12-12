@@ -1,8 +1,8 @@
 # Control de cambios — Informe final CRISP-DM
 
 **Proyecto:** Proyecto Integrador de Análisis de Datos — BTS On-Time Performance 2013–2023  
-**Estado:** Revisión general actualizada al 11-dic-2026; los pendientes vigentes y resultados por fase están señalados en los documentos de trabajo.  
-**Ubicación de trabajo:** carpeta `tmp/` en la raíz del proyecto.
+**Estado:** Revisión general actualizada al 12-dic-2026. Los resultados del nuevo ETL se contrastaron con los Parquet locales y se registraron diferencias de versión y particiones faltantes.
+**Ubicación de trabajo:** carpeta `informes/` en la raíz del proyecto.
 
 ## Registro de versiones
 
@@ -130,3 +130,12 @@ Se ampliaron `04 Modeling.md`, `05 Evaluation.md` e `Informe final.md` con la co
 ## Versión 0.8 — Gráficas del análisis integradas al informe (12-12-2026)
 
 Se revisaron las figuras ya existentes en `Data Sets/Analisis_Datos_Parquets.ipynb` y el notebook de modelos. Se insertaron en el cuerpo de `Informe final.md` ocho gráficas EDA: faltantes, histograma de retraso, porcentajes por intervalo, distribución anual media/mediana, tasas por mes, día y hora, y comparación relativa de aerolíneas por grupos ruta-año. Se conservaron las dos curvas precisión–recall O4/O5 en Modelado. No se incluyó la gráfica de ranking de aeropuertos porque sus tasas (93–96%) son inconsistentes con las tasas generales y el resultado sigue sin aprobarse. Se documentaron origen y limitaciones de cada figura.
+
+
+## Versión 0.9 — Revisión del nuevo flujo de preparación (12-12-2026)
+
+Se revisaron `2-Data Understanding/01_Transformacion_CSV_Parquet.ipynb`, el nuevo código de `3-Data Preparation/02_etl.ipynb` y las capas Parquet locales. Se corrigió el inventario a 35 campos y 67,837,552 filas en 131 Parquet mensuales; se identificó que una auditoría duplica el conteo al sumar también los consolidados anuales. La inspección local encontró diez particiones en `clean` y `cuarentena` (sin 2022) y once en `dw_ready`, que mezcla generaciones y no concilia. Se actualizaron las seis fases y el informe para distinguir este estado de la carga PostgreSQL, los gráficos y los modelos de versiones anteriores. Se añadió un diagrama del flujo ETL; no se generó una gráfica cuantitativa nueva con datos no reconciliados.
+
+### Archivos modificados
+
+`01 Business Understanding.md`; `02 Data Understanding.md`; `03 Data Preparation.md`; `04 Modeling.md`; `05 Evaluation.md`; `06 Deployment.md`; `Informe final.md`; `Control de cambios.md`.

@@ -8,7 +8,7 @@
 **Docente:** No indicado en los archivos revisados  
 **Fecha:** Guatemala, diciembre de 2026
 
-> Esta versión integra la revisión general del 11 de diciembre de 2026. Ya existe evaluación predictiva temporal para O4 y O5 y carga completa de los 131 meses disponibles en PostgreSQL. Los modelos tienen desempeño desigual y el de cancelaciones no se recomienda para operación; el dashboard y las pruebas con usuarios siguen sin evidencia. El detalle auditable está en los seis documentos de fase y en [Control de cambios.md](Control%20de%20cambios.md).
+> **Actualización al 12 de diciembre de 2026.** Los resultados EDA, predictivos y de carga PostgreSQL que siguen se obtuvieron sobre generaciones anteriores de los datos. Se añadió un nuevo flujo de transformación con selección de 35 campos, pero las salidas locales actuales están incompletas y mezclan particiones de distintas generaciones. Por ello, los resultados anteriores se conservan como antecedentes y no se presentan como validados sobre la preparación vigente. El dashboard y las pruebas con usuarios siguen sin evidencia.
 
 ## Documentos auditables que sustentan este informe
 
@@ -25,11 +25,11 @@ Cada fase tiene su archivo de trabajo con fuentes revisadas, evidencia, decision
 
 ## Resumen ejecutivo
 
-Este proyecto desarrolla una solución analítica para apoyar el análisis de la puntualidad de los vuelos comerciales de Estados Unidos reportados por el Bureau of Transportation Statistics (BTS). El trabajo cubre el periodo 2013–2023 y parte de una necesidad de consolidar archivos mensuales independientes en una estructura que permita comparar vuelos, aerolíneas, aeropuertos y periodos. Se seleccionaron 41 campos del conjunto Reporting Carrier On-Time Performance y se diseñó un flujo de exploración, preparación y modelado dimensional a nivel de vuelo.
+Este proyecto desarrolla una solución analítica para estudiar la puntualidad de los vuelos comerciales de Estados Unidos reportados por el Bureau of Transportation Statistics (BTS). El trabajo cubre el periodo 2013–2023 y parte de la necesidad de integrar archivos mensuales independientes. La transformación vigente selecciona 35 de las 110 columnas fuente; una generación anterior de los modelos dimensionales y predictivos utilizó un esquema distinto, por lo que sus resultados deben tratarse como antecedentes hasta una nueva conciliación.
 
-La revisión de datos identificó nulos estructurales, cuatro vuelos retrasados con causas incompletas, trece registros marcados simultáneamente como cancelados y desviados y una ausencia de octubre de 2020. El conjunto preparado `dw_ready` contiene 67,837,175 registros en 11 archivos Parquet anuales y mantiene 131 de los 132 meses esperados. En el análisis exploratorio, la tasa anual de llegada retrasada fue de 9.94% en 2020, 21.08% en 2022 y 20.56% en 2023. Junio (23.49%) y julio (22.67%) aparecen entre los meses con mayor tasa agregada; la mayor incidencia por hora programada se observa entre las 18:00 y las 20:00.
+La fuente local contiene 131 Parquet mensuales y 67,837,552 filas; falta octubre de 2020. Una auditoría que suma mensuales y anuales duplica el inventario y no debe citarse. En los directorios de preparación actuales se encontraron 61,108,386 filas `clean` en diez años, 41 filas en cuarentena de esos mismos años y un `dw_ready` de 67,837,518 filas que conserva 2022 pese a no haber salida `clean` de ese año. Las capas no concilian. Los indicadores y resultados predictivos presentados en secciones posteriores proceden de ejecuciones anteriores, no de esta salida parcial.
 
-El análisis también sugiere diferencias entre aerolíneas cuando se comparan rutas y años compartidos. La actualización del pipeline registra carga de los 131 meses disponibles en PostgreSQL; el ranking aeroportuario que aparece en el notebook conserva valores incompatibles con las tasas generales y no se utiliza como conclusión. Se incorporan resultados predictivos en esta revisión; siguen sin localizarse validación con usuarios y dashboard publicado.
+El análisis anterior sugiere diferencias entre aerolíneas en rutas y años compartidos, pero requiere recalcularse sobre una versión reconciliada. La carga de 67,837,175 registros en PostgreSQL está documentada para una generación previa del dataset y no se ha vuelto a validar contra las salidas actuales. El ranking aeroportuario sigue descartado por tasas incompatibles con los agregados generales. No se localizaron pruebas de usuarios ni dashboard publicado.
 
 ## 1. Introducción
 
@@ -69,7 +69,7 @@ Los roles documentados asignan a Carlos Pac Flores como Data Administrator; Fern
 |---|---|
 | **Problema** | La información mensual fragmentada dificulta comparar históricamente el desempeño de puntualidad. |
 | **Solución** | Integrar y preparar datos, modelarlos en un esquema dimensional y presentar indicadores en un dashboard; evaluar clasificación predictiva si se completa la fase de modelado. |
-| **Datos** | Reporting Carrier On-Time Performance de BTS, periodo 2013–2023, 41 campos seleccionados. El inventario señala que falta octubre de 2020. Las tablas Lookup, coordenadas y clima deben identificarse como fuentes integradas solo si se confirma su carga. |
+| **Datos** | Reporting Carrier On-Time Performance de BTS, 2013–2023; la transformación actual selecciona 35 columnas de 110. Falta octubre de 2020. Coordenadas y clima externo no se consideran integrados. |
 | **Hipótesis** | Existen diferencias temporales y entre aeropuertos/aerolíneas en la tasa y severidad de retrasos; la viabilidad de anticipar cancelaciones se evaluará con particiones temporales y comparación contra baseline. |
 | **Actores** | Usuarios potenciales de operaciones aéreas; estudiantes/docente como usuarios de validación académica. |
 | **Acciones** | Consultar rankings y tendencias; investigar los segmentos priorizados; validar cualquier recomendación con el equipo de operaciones antes de aplicarla. |
@@ -103,9 +103,9 @@ La ficha de fuente, inventario mensual, diccionario, reglas de calidad y cifras 
 
 La fuente principal es BTS TranStats, tabla Reporting Carrier On-Time Performance. El periodo objetivo es del 1 de enero de 2013 al 31 de diciembre de 2023. El enunciado asigna ese intervalo al Grupo 5. El grano analítico es una operación de vuelo reportada; las métricas de llegada se atribuyen al aeropuerto de destino y las métricas de salida al aeropuerto de origen.
 
-El inventario identifica 131 archivos mensuales disponibles y la falta de octubre de 2020. El conjunto de origen selecciona 41 campos de los 110 disponibles; la versión preparada `dw_ready` tiene 58 campos, incluyendo variables derivadas de calendario, estado y UTC. El notebook de Data Understanding reporta 67,837,552 filas raw y el notebook más reciente cuenta 67,837,175 filas en `dw_ready`. Esta versión preparada concuerda con el conteo de filas sin error de la tabla de validación; difiere en una fila frente al output anterior de `02_etl.ipynb`, que reportaba 67,837,176 clean y 376 en cuarentena. Se debe conservar el nombre y versión del conjunto en cada cifra.
+La carpeta `parquet_anio/` contiene 131 archivos mensuales y 67,837,552 filas raw. La transformación actual selecciona 35 campos, mientras que un `dw_ready` de una ejecución anterior tenía 58. El notebook nuevo de transformación también crea Parquet anuales consolidados; recorrer de forma recursiva los mensuales y anuales genera un falso total de 135,675,104. Las cifras del dataset deben asociarse siempre con su versión y con el tipo de partición utilizado. **[D6]**
 
-El resumen de estados sobre `dw_ready` registra 66,312,441 vuelos válidos, 1,364,347 cancelados y 160,387 desviados. El control mensual encuentra cero filas con `Flights != 1`, cero claves básicas inválidas y la ausencia de octubre de 2020. **[D1]**
+Los archivos locales actuales no acreditan una salida final completa: `clean` y `cuarentena` carecen de 2022, mientras que `dw_ready` contiene una partición 2022 y suma 67,837,518 filas. Las conciliaciones `raw = clean + cuarentena` y `clean = dw_ready` no se cumplen con el inventario presente. Los estados y conteos de la generación anterior (67,837,175 filas) quedan como evidencia histórica [D1], no como descripción de la nueva preparación. **[D7, D8]**
 
 ### 3.2 Variables y definiciones operativas
 
@@ -122,6 +122,8 @@ Los vuelos cancelados y desviados se mantienen como estados independientes; no s
 
 ### 3.3 Calidad y hallazgos exploratorios
 
+Los indicadores y figuras EDA que siguen proceden de análisis anteriores. Se conservan para mostrar la evidencia exploratoria disponible, pero no se han recalculado sobre las capas locales nuevas, que aún no están completas ni reconciliadas. Las conclusiones y gráficas deben actualizarse después de fijar la versión final de los datos.
+
 La exploración encontró que muchos nulos son estructurales: los campos de llegada no aplican a vuelos cancelados o desviados, el código de cancelación solo aplica a vuelos cancelados y las causas de demora no se informan para vuelos sin retraso de al menos 15 minutos. Por ello, un nulo no se sustituye automáticamente por cero.
 
 La distribución de faltantes está dominada por campos que dependen del estado del vuelo o por causas no aplicables a todos los casos. Esta gráfica sirve como panorama general; los 972 registros con retrasos incompletos fuera de los casos explicados se analizan por separado y no deben confundirse con todos los nulos estructurales.
@@ -135,7 +137,7 @@ El notebook de calidad reporta cinco vuelos normales con datos de llegada incomp
 
 Las fechas `Year`, `Month` y `DayOfWeek` se reportan consistentes con `FlightDate`. Las horas imposibles no convertibles fueron cero en la revisión. `2400` se interpreta como `00:00`; el ajuste de fecha al cruzar zonas horarias requiere tratarse por separado.
 
-La versión de 58 columnas mantiene un esquema idéntico en los 11 Parquet anuales. Los catálogos Lookup cubren las 21 aerolíneas y los 396 aeropuertos utilizados, sin IDs sin correspondencia. Sin embargo, las latitudes y longitudes están nulas en los 396 aeropuertos; la dimensión aún no permite crear el mapa geográfico exigido. **[D1]**
+La versión anterior de 58 columnas reportó cobertura de Lookup para 21 aerolíneas y 396 aeropuertos, pero coordenadas nulas para los 396. La transformación actual de 35 campos no incorpora coordenadas y no se ha demostrado que herede esos atributos de Lookup. El mapa geográfico continúa pendiente. **[D1, D7]**
 
 El diagnóstico UTC identifica aproximadamente 22.3 millones de desfases sospechosos entre horas locales y UTC; 22,172,646 resultan compatibles con sumar 24 horas y 127,228 quedan para revisión. Dos celdas del notebook difieren por seis casos en el total sospechoso. Estos conteos requieren revisar la conversión de medianoche antes de interpretarlos como errores de retraso. **[D1]**
 
@@ -189,44 +191,44 @@ El proceso de transformaciones, criterios de cuarentena, conteos y checks se doc
 
 ### 4.1 Proceso de preparación
 
-El notebook ETL carga los CSV tratando inicialmente las columnas como texto, verifica cobertura mensual, convierte fechas, horas e indicadores a tipos apropiados y conserva el nombre del archivo de origen para trazabilidad. Los valores vacíos pasan a nulos. Las causas se conservan como nulas cuando no aplican; no se imputan minutos sin sustento.
+El flujo nuevo toma 131 Parquet mensuales producidos a partir de CSV, con 35 columnas. Convierte fechas, horas e indicadores a tipos apropiados, conserva la ruta del archivo, aplica validaciones y separa filas limpias de las que tienen motivo de cuarentena. El código también deriva calendario, feriados, zonas horarias y horarios programados UTC. Los valores vacíos pasan a nulos; las causas estructuralmente ausentes no se imputan. Las celdas del notebook nuevo no guardan outputs de ejecución completa. **[D6, D7]**
 
-El proceso valida coherencia entre fecha y columnas de calendario, códigos de cancelación, estados de cancelación/desvío, identificadores, distancias, retrasos, campos esenciales y valores de llegada. Los registros que infringen las reglas se separan en cuarentena con motivo documentado. Se generan también variables de calendario, festivos federales y zonas horarias para origen y destino. La salida se escribe en Parquet particionado por año.
+Una lectura directa de los artefactos locales encontró 61,108,386 filas en diez particiones `clean`, 41 en diez particiones `cuarentena` y 67,837,518 en once particiones `dw_ready`. La partición 2022 falta en las dos primeras capas pero permanece en la tercera, por lo que la conciliación falla. Estas salidas no constituyen una entrega limpia ni una recarga verificada de PostgreSQL. **[D8]**
 
 ### 4.2 Resultado de preparación y validación de versiones
 
-Los resultados corresponden a dos salidas/versiones distintas:
+Hay resultados previos de otra generación, además de los archivos locales incompletos que se encontraron en esta revisión:
 
 | Artefacto | Filas reportadas | Observación |
 |---|---:|---|
 | Fuente raw | 67,837,552 | Conteo consolidado en el notebook ETL. |
-| `clean` en output anterior de `02_etl.ipynb` | 67,837,176 | Junto con 376 en cuarentena conserva el total raw. |
-| `dw_ready` del notebook actualizado | 67,837,175 | Total leído de los 11 Parquet; coincide con “sin error” en la tabla de validación. |
-| Diferencia implícita raw − `dw_ready` | 377 | El notebook actualizado no muestra una tabla de cuarentena paralela. |
+| `clean` + `cuarentena` actuales | 61,108,427 | Diez años; falta la partición 2022. |
+| `dw_ready` local actual | 67,837,518 | Once años, pero 2022 no coincide con `clean`; mezcla de versiones. |
+| `dw_ready` de ejecución anterior | 67,837,175 | 11 particiones y 58 columnas, documentadas en outputs antiguos [D1]. |
 
-El resumen anterior `clean + cuarentena` conserva el total raw, pero no coincide con la versión `dw_ready` más reciente. Para los análisis descritos aquí se utiliza `dw_ready` (67,837,175), que cuenta también con controles mensuales de granularidad y claves. La diferencia entre las salidas debe quedar anotada en el versionado del ETL. El diagnóstico UTC deja 127,228 casos aún no clasificados como compatibles con el ajuste de 24 horas y una discrepancia interna de seis casos; se requiere documentar la lógica antes de dar por cerrada la validación. **[D1]**
+El nuevo notebook `02_etl.ipynb` no conserva outputs de ejecución completa. Las capas locales no cumplen `raw = clean + cuarentena` ni `clean = dw_ready`; por tanto, no existe una cifra final vigente para el dataset procesado. La generación histórica de 67,837,175 filas y 58 columnas se conserva solo como antecedente. **[D1, D7, D8]**
 
 ### 4.3 Flujo ETL
 
 ```mermaid
 flowchart LR
-    A[CSV BTS mensuales] --> B[Inventario y carga raw]
-    B --> C[Tipado y normalización]
-    C --> D[Reglas de calidad]
-    D --> E[Parquet clean por año]
-    D --> F[Cuarentena con motivo]
-    E --> G[Modelo dimensional y análisis]
+    A[CSV BTS] --> B[131 Parquet mensuales]
+    B --> C[ETL y reglas de calidad]
+    C --> D[clean por año]
+    C --> E[cuarentena con motivo]
+    D --> F[dw_ready]
+    F --> G[PostgreSQL y análisis]
 ```
 
 ## 5. Fase 4 — Modeling
 
-El esquema, las validaciones dimensionales y el protocolo predictivo pendiente están desglosados en [04 Modeling.md](04%20Modeling.md).
+El esquema, las validaciones dimensionales, los resultados predictivos previos y sus límites están desglosados en [04 Modeling.md](04%20Modeling.md).
 
 ### 5.1 Modelo dimensional
 
 El esquema `fact_flights` se creó en PostgreSQL con 38 columnas y granularidad de una operación individual reportada por BTS, incluyendo vuelos cancelados y desviados. Se relaciona con dimensiones de fecha (12 columnas), aerolínea (3) y aeropuerto (10); el aeropuerto se usa en los roles de origen y destino. Las dimensiones contienen 4,017 fechas, 21 aerolíneas y 396 aeropuertos, con claves foráneas declaradas y dimensiones sin duplicados. **[D1]**
 
-El notebook registra una carga piloto de enero de 2013 con 509,519 filas esperadas y 509,519 cargadas, sin claves sin resolver ni duplicados de negocio. La prueba demuestra el esquema, la carga de dimensiones y un lote de hechos; no demuestra la carga histórica completa de 67.8 millones. Las coordenadas de los 396 aeropuertos están nulas, a pesar de estar contempladas en el diseño. **[D1]**
+El notebook documenta un piloto de enero de 2013 y una carga histórica posterior de 67,837,175 filas [D1, D4], ambas referidas a una generación anterior del modelo. No se ha demostrado que el ETL nuevo, con sus 35 campos, se haya conciliado con el DDL o cargado a PostgreSQL. Las coordenadas de los 396 aeropuertos continúan sin evidencia de integración.
 
 ```mermaid
 erDiagram
@@ -346,15 +348,15 @@ Los requisitos de dashboard, operación, monitoreo y evidencia de despliegue est
 
 La solución prevista consiste en publicar un dashboard en Looker Studio conectado al modelo dimensional, con seis vistas: puntualidad por aerolínea, mapa geográfico por aeropuerto, distribución de retrasos, comparación programado vs. real, rankings y filtros por fecha, aerolínea y aeropuerto. El enunciado también solicita repositorio GitHub, manual técnico, uso de contenedores y una presentación de 10–15 minutos.
 
-El notebook documenta PostgreSQL con dimensiones cargadas y una carga piloto de hechos para enero de 2013, lo que constituye avance de infraestructura. No se localizó carga completa de los once años, enlace al dashboard, evidencia de pruebas de usuario ni manual de instalación. El mapa no puede implementarse con las coordenadas actuales, pues están nulas en los 396 aeropuertos. Antes de publicar, se deben conciliar las métricas del tablero contra SQL, incorporar coordenadas, mostrar tamaños de muestra/cobertura y definir monitoreo y actualización. **[D1]**
+PostgreSQL tiene evidencia de una carga histórica anterior, pero no se ha cargado o validado allí el nuevo `dw_ready` local. No se localizaron enlace al dashboard, pruebas de usuario ni manual operativo completo. El mapa sigue pendiente porque no se han incorporado coordenadas verificadas. Antes de publicar, se debe cerrar el ETL, recargar la versión aprobada y conciliar los KPIs contra SQL.
 
 ## 8. Conclusiones y recomendaciones
 
-La revisión confirma que BTS ofrece una base amplia para estudiar puntualidad y que el equipo ha documentado reglas útiles para interpretar faltantes, validar campos y separar registros problemáticos. La tasa anual de llegada retrasada varía en el periodo: desciende en 2020 y aumenta nuevamente hasta 21.08% en 2022 y 20.56% en 2023. Los resultados exploratorios señalan diferencias por temporada, día y hora programada, además de variación entre aerolíneas en rutas/años comparables.
+La revisión confirma que BTS ofrece una base amplia para estudiar puntualidad y que el equipo ha documentado reglas útiles para interpretar faltantes y validar campos. Sin embargo, la preparación más reciente está incompleta y los indicadores, modelos y carga PostgreSQL que se reportan más adelante corresponden a generaciones previas. Las tasas anuales, diferencias temporales y comparaciones entre aerolíneas deben recalcularse cuando exista un dataset conciliado.
 
 La evidencia no permite todavía afirmar que el ranking aeroportuario sea válido ni que los modelos hayan superado criterios operativos, pues estos no fijan umbrales de desempeño. El dashboard y la validación con usuarios tampoco están demostrados. O4 cuenta con resultados exploratorios; O5 presenta precisión insuficiente para operación.
 
-1. **Reconciliar el conjunto final:** comparar conteos por año y mes desde raw, clean y cuarentena; resolver la diferencia de una fila y documentar el tratamiento de octubre de 2020.
+1. **Completar y fijar una versión de datos:** regenerar las 11 particiones, evitar mezclar salidas antiguas, verificar `raw = clean + cuarentena` y `clean = dw_ready`, y documentar la ausencia de octubre de 2020.
 2. **Recalcular prioridades aeroportuarias:** usar el dataset limpio, validar tasas y tamaños muestrales y confirmar las métricas en SQL antes de fijar un ranking o recomendar una intervención.
 3. **Completar evaluación predictiva y de usuario:** acordar umbrales y costos de errores para O4/O5; mejorar el modelo de cancelación antes de considerar alertas; validar el dashboard y sus KPIs con usuarios.
 
@@ -388,7 +390,9 @@ Sharma, S. (2021). *Data engineering with Python*. Packt Publishing.
 - Manual de instalación y presentación final.
 
 
-## Actualización integrada de resultados — 11 de diciembre de 2026
+## Resultados registrados el 11 de diciembre de 2026 (versión anterior)
+
+> Esta sección conserva resultados de ejecuciones anteriores. Su estado frente al ETL actual se actualiza en “Revisión de preparación de datos — 12 de diciembre de 2026”.
 
 ### Modelos predictivos O4 y O5
 
@@ -412,12 +416,12 @@ La ejecución del pipeline en PostgreSQL registra los 131 meses existentes y 67,
 ### Referencias de evidencia incorporadas
 
 - **[D2]** `3-Data Preparation/10_modelos_predictivos_BTS_prediccion.ipynb`, RUN_ID `20261211T073650_883646Z`, celdas 11–20; contiene muestreo, validación, test, matrices y limitaciones.
-- **[D3]** `Data Sets/Analisis_Datos_Parquets.ipynb`, celdas 14–20; revisión de faltantes de retrasos.
+- **[D3]** `2-Data Understanding/ALEXIS_Analisis_Datos_Parquets.ipynb` y `proyectoAnalisis.ipynb`; EDA histórico. No equivale a un recálculo sobre el ETL actual.
 - **[D4]** `3-Data Preparation/Untitled0.ipynb`, celdas 97–102; optimización y carga histórica dimensional.
 - **[D1]** `3-Data Preparation/Untitled0.ipynb`, celdas 8–55; evidencia anterior de estructura, estados, esquema y controles de `dw_ready`.
 - **[D5]** `1-Bussines Understandig/Bussines Understandig.docx`, versión actualizada; formulación de objetivos y criterios de aceptación revisados.
-- **[D3]** `Data Sets/Analisis_Datos_Parquets.ipynb`, celdas 21, 54, 56, 58, 60, 62, 66, 81, 84, 87 y 98; once gráficas EDA exportadas a `tmp/figuras/` e insertadas en las secciones de comprensión y evaluación.
-- **[D2]** `3-Data Preparation/10_modelos_predictivos_BTS_prediccion.ipynb`, celda 16; curvas precisión–recall exportadas a `tmp/figuras/` e insertadas en modelado.
+- **[D3]** `2-Data Understanding/ALEXIS_Analisis_Datos_Parquets.ipynb` y `proyectoAnalisis.ipynb`; EDA y gráficas históricas.
+- **[D2]** `3-Data Preparation/10_modelos_predictivos_BTS_prediccion.ipynb`, RUN_ID `20261211T073650_883646Z`; curvas precisión–recall del experimento anterior.
 
 
 ### Resultados comparativos de los modelos
@@ -447,3 +451,17 @@ La matriz de confusión del Random Forest seleccionado es: TN 84,026; FP 71,076;
 La matriz de confusión de la regresión logística seleccionada es: TN 184,253; FP 13,089; FN 2,309; TP 349. Su precisión baja significa que la gran mayoría de alertas emitidas no corresponden a cancelaciones; no se recomienda desplegarlo como alerta operativa en su forma actual.
 
 Las curvas precisión–recall incluidas a continuación permiten comparar el comportamiento a distintos umbrales. Para retrasos, los candidatos superan moderadamente la prevalencia; para cancelaciones, las curvas se mantienen cerca de la prevalencia de 1.33%.
+
+## Revisión de preparación de datos — 12 de diciembre de 2026
+
+Esta revisión actualiza el estado de datos y preparación descrito en las secciones anteriores. No modifica las métricas O4/O5 porque el nuevo ETL aún no se ha ejecutado de forma completa ni conciliado con los modelos.
+
+- La transformación selecciona **35 columnas de 110** y genera Parquet mensuales y anuales. Los 131 archivos mensuales suman 67,837,552 filas; falta octubre de 2020. El notebook de EDA recorre ambas representaciones y por ello duplica el total a 135,675,104; ese valor se descarta.
+- Los directorios locales `clean/` y `cuarentena/` contienen diez años, sin 2022: 61,108,386 y 41 filas, respectivamente. `dw_ready/` contiene once años y 67,837,518 filas, pero su partición 2022 no tiene contraparte actual en `clean`. La suma actual de `clean` y cuarentena es 61,108,427.
+- El ETL nuevo define controles de fechas/calendario, campos esenciales, rutas, distancias, cancelaciones, duraciones, flags de 15 minutos y duplicados exactos. No conserva outputs de ejecución completa. En el estado local no se cumplen `raw = clean + cuarentena` ni `clean = dw_ready`.
+- La carga PostgreSQL de 67,837,175 filas documentada el 11 de diciembre corresponde a una versión anterior de `dw_ready` con 58 columnas. No hay evidencia de que se haya cargado o validado la nueva versión de 35 campos.
+- Los indicadores EDA, la comparación por aerolínea y los modelos temporales reportados en este informe son resultados de ejecuciones anteriores. Se mantienen como antecedentes; hace falta recalcularlos sobre una versión reconciliada.
+
+El diagrama de flujo de la nueva preparación aparece en [03 Data Preparation.md](03%20Data%20Preparation.md). Se reutilizan las gráficas existentes solo como registro de resultados anteriores; no se generó una gráfica nueva a partir de conteos que mezclan generaciones. Las curvas precisión–recall siguen describiendo la ejecución predictiva identificada por su RUN_ID, no una reevaluación de la salida reciente.
+
+**Referencias nuevas:** [D6] `2-Data Understanding/01_Transformacion_CSV_Parquet.ipynb`; [D7] `3-Data Preparation/02_etl.ipynb` (código sin outputs de corrida completa); [D8] conteo de solo lectura de los Parquet locales realizado el 12-dic-2026. Estas referencias actualizan el estado de preparación; la ejecución histórica [D1]/[D4] se conserva como evidencia de otra versión.

@@ -1,14 +1,16 @@
 # Fase 5 — Evaluation
 
 **Proyecto:** BTS On-Time Performance, 2013–2023  
-**Estado (revisión 11-dic-2026):** Resultados exploratorios y evaluación predictiva temporal O4/O5 disponibles. No se encontró evidencia de pruebas de usabilidad ni dashboard publicado.  
-**Fuentes examinadas:** `Data Sets/Analisis_Datos_Parquets.ipynb`; `Data Sets/ALEXIS_Analisis_Datos_Parquets.ipynb`; `3-Data Preparation/Untitled0.ipynb` (outputs de las celdas 93–95); Business Understanding; enunciado.
+**Estado (revisión 12-dic-2026):** los resultados EDA y modelos O4/O5 existen para versiones anteriores del conjunto. No se han recalculado sobre el nuevo ETL, cuyas capas locales están incompletas y no conciliadas. No se encontró evidencia de pruebas de usabilidad ni dashboard publicado.
+**Fuentes examinadas:** `2-Data Understanding/proyectoAnalisis.ipynb`; `2-Data Understanding/ALEXIS_Analisis_Datos_Parquets.ipynb`; `3-Data Preparation/Untitled0.ipynb`; `3-Data Preparation/10_modelos_predictivos_BTS_prediccion.ipynb`; nuevos Parquet locales revisados el 12-dic-2026.
 
 ## 1. Propósito de la evaluación
 
 Determinar si los resultados analíticos satisfacen objetivos y criterios de negocio, verificar desempeño en datos reservados, revisar errores por segmento, reproducibilidad y limitaciones, y recomendar continuar a piloto, iterar o cerrar.
 
 ## 2. Evidencia exploratoria disponible
+
+Los valores, curvas y gráficos descritos en esta sección son de notebooks y versiones anteriores de los Parquet. Se conservan como evidencia de aquellas ejecuciones, pero no han sido recalculados sobre las salidas locales del ETL nuevo (35 campos), que aún no concilian. No se deben presentar como evaluación de la versión vigente de `clean`/`dw_ready`.
 
 ### 2.1 Indicadores anuales
 
@@ -104,7 +106,7 @@ Para cancelaciones, la regresión logística elegida alcanzó **precision 0.0260
 
 El resultado de retrasos muestra capacidad discriminativa modesta: detecta cerca de 66% de los positivos, a costa de muchas alertas falsas. El proyecto no debe declarar impacto operativo probado, dado que no hay piloto con usuarios ni intervención evaluada. Los resultados son de muestras de test, y la notebook advierte que no certifica ausencia de duplicados en el universo completo.
 
-La carga de datos en PostgreSQL sí está documentada como 131/131 meses disponibles y 67,837,175 filas al cierre [D4]; esto actualiza la evaluación de despliegue previa, pero no confirma dashboard ni pruebas de usabilidad.
+La carga histórica de PostgreSQL está documentada para una versión anterior de `dw_ready` (131 meses y 67,837,175 filas) [D4]. No se ha validado contra las capas locales generadas por el ETL nuevo [D7, D8]; por ello, esa evidencia no cierra la evaluación de la versión actual ni confirma dashboard o pruebas de usabilidad.
 
 
 ## Curvas precisión–recall del test 2023

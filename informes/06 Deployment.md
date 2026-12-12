@@ -1,7 +1,7 @@
 # Fase 6 — Deployment
 
 **Proyecto:** BTS On-Time Performance, 2013–2023  
-**Estado (revisión 11-dic-2026):** PostgreSQL registra carga de los 131 meses disponibles. Dashboard, publicación, manual operativo y aceptación de usuarios no localizados.  
+**Estado (revisión 12-dic-2026):** PostgreSQL conserva evidencia de una carga de 131 meses de una versión anterior de `dw_ready`. El nuevo ETL local no está conciliado ni se ha demostrado que se haya cargado. Dashboard, publicación, manual operativo y aceptación de usuarios no localizados.
 **Fuentes examinadas:** enunciado; Business Understanding; `3-Data Preparation/Untitled0.ipynb` (outputs de celdas 76–95); inventario de carpetas `6-Deployment` y raíz del proyecto.
 
 ## 1. Objetivo de la fase
@@ -15,7 +15,7 @@ Integrar resultados analíticos en un proceso de consulta, publicar los canales 
 - Actualización por lotes y documentación de linaje.
 - Repositorio GitHub, manual técnico y presentación final de 10–15 minutos.
 
-La evidencia inicial documentaba dimensiones y piloto de enero de 2013; la actualización [D4] acredita la carga histórica completa del inventario disponible, aunque no un dashboard desplegado. La carpeta `6-Deployment` no contiene artefactos visibles y no se encontró URL del tablero en los documentos revisados.
+La actualización [D4] acredita una carga histórica completa del inventario disponible para una generación anterior del dataset. La revisión de las capas locales [D8] encontró `clean` y `cuarentena` sin partición 2022, y un `dw_ready` que conserva ese año sin coincidir con `clean`. Por tanto, no se ha acreditado la carga de la nueva versión. La carpeta `6-Deployment` contiene ahora scripts Docker y de carga, pero no dashboard publicado, URL ni manual operativo completo.
 
 ## 3. Requisitos mínimos del dashboard
 
@@ -79,13 +79,13 @@ La fase se considerará documentada cuando se pueda acceder al tablero según el
 
 ## Nota de referencia
 
-La evidencia de PostgreSQL, esquema dimensional, carga de dimensiones y lote piloto se extrajo de outputs guardados en `3-Data Preparation/Untitled0.ipynb`, celdas 76–95. El lote corresponde únicamente a enero de 2013; no se encontró evidencia de dashboard publicado o carga completa de hechos. Citar como **[D1]**.
+La evidencia de PostgreSQL, esquema dimensional, carga piloto y carga histórica anterior proviene de outputs guardados de `3-Data Preparation/Untitled0.ipynb` [D1, D4]. La revisión de las capas locales actuales está documentada en [D8]. No se encontró evidencia de dashboard publicado, URL accesible ni de que la nueva salida ETL haya sido cargada a PostgreSQL.
 
 
 ## Revisión general — 11 de diciembre de 2026
 
 La evidencia de `Untitled0.ipynb` cambió el estado de la base dimensional: la ejecución del pipeline registra **131 meses cargados, 67,837,175 vuelos, cero pendientes y 100.0000% de avance**. El tiempo acumulado reportado es 9,910.34 segundos; la base ocupa 13 GB incluyendo datos e índices, con 928 MB de WAL al cierre. [D4]
 
-Este despliegue corresponde a la carga de datos en PostgreSQL. No constituye evidencia de dashboard publicado, URL accesible, manual operativo, monitoreo programado ni aceptación de usuarios. La cobertura sigue limitada a los archivos disponibles (falta octubre 2020). Los modelos predictivos generan artefactos y predicciones de test en la ejecución [D2], pero no deben tratarse como servicio productivo: los scores no son probabilidades calibradas, la muestra no equivale a censo y el clasificador de cancelaciones tiene baja precisión.
+Esta carga corresponde a una generación anterior del conjunto. El inventario local mantiene la ausencia de octubre de 2020 y el nuevo ETL no está cerrado: sus archivos `clean`/`cuarentena` actuales no incluyen 2022, mientras que `dw_ready` sí la conserva. No se afirma que esa salida esté desplegada. Tampoco se encontró dashboard publicado, URL accesible, manual operativo, monitoreo programado ni aceptación de usuarios. Los modelos predictivos de [D2] no deben tratarse como servicio productivo: los scores no son probabilidades calibradas, la muestra no equivale a censo y el clasificador de cancelaciones tiene baja precisión.
 
 **Referencia añadida:** [D4] `3-Data Preparation/Untitled0.ipynb`, celdas 99–102.

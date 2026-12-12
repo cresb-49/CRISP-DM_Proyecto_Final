@@ -1,7 +1,7 @@
 # Fase 1 — Business Understanding
 
 **Proyecto:** Análisis de puntualidad y operaciones aéreas en Estados Unidos, 2013–2023  
-**Estado (actualizado 12-dic-2026):** objetivos de trabajo armonizados con el experimento O4/O5; quedan decisiones de alcance y aceptación documentadas como pendientes.  
+**Estado (actualizado 12-dic-2026):** se mantiene la formulación de trabajo O1–O5; el nuevo flujo de preparación selecciona 35 campos, por lo que deben revisarse alcance, KPIs y compatibilidad con los resultados anteriores antes de aprobarlos.
 **Fuentes examinadas:** enunciado `Proyecto Final Analisis De Datos.docx.pdf`; `1-Bussines Understandig/Bussines Understandig.docx` (texto extraído temporalmente para revisión); `Guia Informe Final.md`.
 
 ## 1. Problema de negocio
@@ -36,7 +36,7 @@ El proyecto solicita al menos cuatro objetivos; como el documento del grupo desa
 |---|---|
 | Problema | La información mensual fragmentada impide una comparación histórica integrada. |
 | Solución | Preparación ETL, modelo dimensional, KPIs, dashboard y evaluación de clasificadores para O4 y O5. El experimento predictivo existe; no equivale a un servicio productivo. |
-| Datos | BTS TranStats, 2013–2023, 41 campos seleccionados; falta octubre de 2020. Coordenadas y clima aparecen en partes del documento como fuentes previstas; su integración efectiva debe confirmarse y no se asume en los modelos actuales. |
+| Datos | BTS TranStats, 2013–2023. La transformación vigente selecciona 35 campos de 110; el análisis/modelado anterior usó otra versión del conjunto. Falta octubre de 2020. Coordenadas y clima externo no se consideran integrados. |
 | Hipótesis | Hay diferencias temporales y entre aeropuertos/aerolíneas en los retrasos; se evaluará si datos previos al vuelo permiten clasificar retrasos y cancelaciones en periodos futuros. |
 | Actores | Planificadores de operaciones y gestores aeroportuarios como usuarios potenciales; integrantes/docente como validadores académicos. |
 | Acciones | Explorar rankings y tendencias, investigar segmentos priorizados y validar recomendaciones con usuarios operativos. |

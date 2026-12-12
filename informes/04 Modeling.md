@@ -1,7 +1,7 @@
 # Fase 4 — Modeling
 
 **Proyecto:** BTS On-Time Performance, 2013–2023  
-**Estado (revisión 11-dic-2026):** Modelo estrella y carga de hechos de los 131 meses disponibles documentados en PostgreSQL. Se ejecutaron clasificadores temporales para O4 y O5; evaluación y limitaciones constan en [D2].  
+**Estado (revisión 12-dic-2026):** la ejecución histórica de PostgreSQL y los modelos O4/O5 corresponden a versiones anteriores del conjunto. El nuevo ETL local está incompleto y no se ha demostrado que su esquema alimente el modelo estrella o que los clasificadores se hayan reevaluado con él.
 **Fuentes examinadas:** `4-Modeling/Diagrama Estrella - Vuelos`; `2-Data Understanding/tabla_vuelos_bts.sql`; `3-Data Preparation/Untitled0.ipynb` (outputs de celdas 76–95); Business Understanding; enunciado.
 
 ## 1. Objetivo de modelado
@@ -50,7 +50,7 @@ El notebook actualizado demuestra creación de las cuatro tablas en PostgreSQL y
 
 Se registran las claves foráneas de fecha, aerolínea, aeropuerto de origen y aeropuerto de destino. Las dimensiones tienen claves únicas y cero duplicados. La tabla de fechas cubre 2013-01-01 a 2023-12-31; las dimensiones de aerolínea y aeropuerto contienen 21 aerolíneas y 396 aeropuertos, con carga correcta registrada.
 
-Una consulta previa a la prueba de carga encontró `fact_flights = 0`; después se ejecutó y auditó una **carga piloto de 2013-01**, con 509,519 filas insertadas y conteos cargados iguales a los esperados. La implementación queda demostrada a nivel de esquema, dimensiones y lote piloto; **no se demuestra todavía la carga completa de 67.8 millones de vuelos**.
+Una consulta previa encontró `fact_flights = 0`; después se ejecutó y auditó una **carga piloto de 2013-01**. Una ejecución posterior del pipeline reportó 67,837,175 filas y los 131 meses disponibles en PostgreSQL [D4], usando una generación anterior de `dw_ready`. Los Parquet locales actuales corresponden a otro flujo: `clean` carece de 2022 y `dw_ready` mezcla esa partición con una nueva generación. No hay evidencia de que esta nueva versión se haya cargado a PostgreSQL ni de conciliación con `fact_flights`.
 
 En la auditoría piloto, las 509,519 filas resolvieron fecha, aerolínea y aeropuertos; hubo cero duplicados de negocio, cero claves sin correspondencia, cero identificadores faltantes, cero granularidades inválidas y cero inconsistencias en los controles de retraso/distancia/duración aplicados. El lote quedó en 500,827 válidos, 7,561 cancelados y 1,131 desviados.
 
@@ -62,7 +62,9 @@ Las dimensiones tienen correspondencia completa con el Lookup, pero los **396 ae
 - [x] Confirmar roles de aeropuerto y claves foráneas de origen/destino.
 - [x] Verificar granularidad `Flights = 1` en `dw_ready` y el lote piloto.
 - [x] Medir correspondencia con dimensiones en el piloto: cero claves sin correspondencia.
-- [ ] Conciliar filas raw, `dw_ready`, carga piloto y carga histórica completa.
+- [ ] Conciliar filas raw, `clean`, `cuarentena`, `dw_ready` y la carga histórica anterior de PostgreSQL.
+- [ ] Confirmar que el esquema final de 35 columnas puede alimentar el DDL y dimensiones vigentes; documentar los campos que ya no están disponibles.
+- [ ] Repetir la carga histórica después de regenerar y aprobar todas las particiones.
 - [ ] Completar coordenadas: 396/396 están nulas; timezone y festivos sí figuran en las dimensiones inspeccionadas.
 - [ ] Adjuntar DDL y scripts reproducibles con evidencia del entorno PostgreSQL/Docker.
 
@@ -113,7 +115,7 @@ Anexar diagrama físico actualizado, DDL, scripts de carga, auditoría de integr
 
 ## Nota de referencia
 
-La creación de tablas, relaciones, carga de dimensiones, auditoría y piloto se verificaron a partir de outputs guardados en `3-Data Preparation/Untitled0.ipynb`, celdas 76–95. Los outputs muestran PostgreSQL y una carga piloto de enero de 2013; no muestran la carga histórica completa. Citar esta evidencia como **[D1]**.
+La creación de tablas, relaciones, dimensiones y piloto se verificaron en outputs guardados de `3-Data Preparation/Untitled0.ipynb` [D1]. Las celdas 99–102 documentan una carga histórica posterior de la versión anterior [D4]. La revisión del 12-dic-2026 observó que el ETL nuevo tiene salidas locales incompletas/no conciliadas [D7, D8]; no se debe atribuir la carga anterior a estas salidas.
 
 
 ## Revisión general — 11 de diciembre de 2026

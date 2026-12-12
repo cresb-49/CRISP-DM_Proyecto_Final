@@ -1,22 +1,20 @@
 # Fase 2 — Data Understanding
 
 **Proyecto:** BTS On-Time Performance, 2013–2023  
-**Estado:** EDA y reglas iniciales documentadas; se incorporó la validación del Parquet preparado y se aclaró el conteo de la versión `dw_ready`. Persisten diferencias con el resultado del ETL anterior y hallazgos UTC por revisar.  
-**Fuentes examinadas:** `2-Data Understanding/Diccionario de datos.md`; `3-Data Preparation/01_exploracion_calidad_v2.ipynb`; `3-Data Preparation/02_etl.ipynb`; `3-Data Preparation/Untitled0.ipynb`; `3-Data Preparation/dw_ready_parquet.rar` (inventario/listado, sin extraer de nuevo); `Data Sets/Analisis_Datos_Parquets.ipynb`; `Data Sets/ALEXIS_Analisis_Datos_Parquets.ipynb`; enunciado.
+**Estado (12-dic-2026):** se generaron Parquet mensuales de 35 campos y hay evidencia local de un reprocesamiento ETL reciente, pero las capas `clean`, `cuarentena` y `dw_ready` no están completas ni conciliadas entre sí. Los resultados EDA y predictivos previos siguen siendo evidencia de versiones anteriores y no deben atribuirse automáticamente a la nueva salida.
+**Fuentes revisadas:** `2-Data Understanding/01_Transformacion_CSV_Parquet.ipynb`; `2-Data Understanding/parquet_anio/`; `3-Data Preparation/02_etl.ipynb`; salidas Parquet locales; `3-Data Preparation/Untitled0.ipynb`; `3-Data Preparation/10_modelos_predictivos_BTS_prediccion.ipynb`; diccionario y enunciado.
 
-## 1. Fuente y alcance
+## 1. Fuente, alcance y unidad de análisis
 
-- **Fuente principal:** Bureau of Transportation Statistics (BTS), TranStats, tabla Reporting Carrier On-Time Performance.
-- **Periodo asignado:** 1 de enero de 2013 al 31 de diciembre de 2023 (Grupo 5 según el enunciado).
-- **Categorías de campos:** tiempo, aerolínea, origen/destino, desempeño de salida/llegada, cancelaciones/desvíos, resumen de vuelo, causas de demora y retorno a puerta.
-- **Selección:** 41 variables de las 110 originales más `archivo_origen` como trazabilidad local.
-- **Unidad de análisis:** vuelo individual reportado. El diccionario define `Flights` como conteo y pide validar el valor 1.
+La fuente principal es Bureau of Transportation Statistics (BTS), TranStats, tabla *Reporting Carrier On-Time Performance*. El periodo asignado cubre del 1 de enero de 2013 al 31 de diciembre de 2023. La unidad es un vuelo reportado por BTS.
 
-## 2. Inventario y cobertura
+El notebook de transformación selecciona **35 de las 110 columnas** de los CSV. La selección incluye calendario, aerolínea, aeropuertos, horarios programados, retrasos, cancelación/desvío, distancia, duración programada y causas. No conserva número de vuelo, horarios reales, duración real ni tiempos de taxi. Esa selección limita las validaciones y análisis que pueden realizarse con este conjunto; no es equivalente al esquema más amplio de 58 columnas de una versión anterior de `dw_ready`.
 
-Los notebooks documentan 131 archivos mensuales disponibles de los 132 esperados; falta octubre de 2020. Una lectura consolidada informa 67,837,552 registros raw. Antes de publicar el conteo oficial, confirmar por año y mes que los mismos archivos se usaron en EDA y ETL, y que el criterio de deduplicación es consistente.
+## 2. Inventario y cobertura observada
 
-| Año | Meses reportados en notebook ETL | Total filas reportadas |
+La carpeta `parquet_anio/` contiene **131 Parquet mensuales** y **67,837,552 filas** en total. El único mes calendario faltante es octubre de 2020. El notebook también escribe un Parquet anual consolidado por año; estos anuales son copias agregadas de los mensuales, no datos adicionales.
+
+| Año | Meses | Filas raw reportadas |
 |---:|---:|---:|
 | 2013 | 12 | 6,369,482 |
 | 2014 | 12 | 5,819,811 |
@@ -29,116 +27,58 @@ Los notebooks documentan 131 archivos mensuales disponibles de los 132 esperados
 | 2021 | 12 | 5,995,397 |
 | 2022 | 12 | 6,729,125 |
 | 2023 | 12 | 6,847,899 |
+| **Total** | **131** | **67,837,552** |
 
-> Los conteos mostrados provienen de la tabla de inventario del notebook ETL. El notebook más reciente `Untitled0.ipynb` informa 67,837,175 filas en `dw_ready`; ese total coincide con las filas clasificadas como válidas/sin error en la tabla de validación anterior y equivale a 67,837,552 raw menos 377 en cuarentena. La salida guardada del ETL anterior reportaba clean=67,837,176 y cuarentena=376. Para el análisis del conjunto preparado se adopta **67,837,175** como conteo observado en `dw_ready`; la diferencia de una fila frente al artefacto anterior queda como discrepancia de versión que debe quedar resuelta en la documentación de liberación.
+**Control de interpretación:** una auditoría del notebook recorre recursivamente tanto los Parquet mensuales como los anuales y reporta 135,675,104 filas, prácticamente el doble del inventario mensual. Esa cifra está duplicada por diseño de la carpeta y **no** es un conteo de vuelos. Para análisis que usen `parquet_anio/`, se debe elegir solo los mensuales o solo los anuales, nunca ambos.
 
-## 2.1 Validación del conjunto preparado `dw_ready`
+## 3. Calidad de datos y límites de evidencia
 
-El notebook más reciente examina once archivos Parquet, uno por año, con un total de **67,837,175 registros** y 58 columnas. Los once archivos presentan el mismo esquema. En el control mensual hay **131 combinaciones año-mes**, falta octubre de 2020, y se reportan **cero** filas con `Flights` distinto de 1 o claves básicas inválidas (fecha, aerolínea o IDs de aeropuerto).
+El inventario y la lectura de archivos muestran 131 meses y 67,837,552 filas raw. El notebook de transformación conserva resultados antiguos de EDA, algunos calculados recorriendo ambos niveles de Parquet. Por esa razón, sus perfiles consolidados de nulos, extremos y duplicados que usan `rglob("*.parquet")` no son cifras válidas para el total histórico hasta excluir una de las dos representaciones.
 
-La distribución de estado que calcula el notebook sobre el conjunto preparado es:
+La versión más reciente de `02_etl.ipynb` define reglas de fecha y calendario, campos esenciales, origen/destino, distancia, cancelación y código, estados contradictorios, duraciones y consistencia de indicadores de 15 minutos. También identifica duplicados exactos sobre las 35 columnas fuente, sin `archivo_origen`, y deriva zonas horarias, festivos y horarios programados UTC. Sus celdas no tienen outputs guardados. La auditoría directa de los archivos locales encontró lo siguiente:
 
-| Estado | Registros |
-|---|---:|
-| Válido (`Cancelled=0`, `Diverted=0`) | 66,312,441 |
-| Cancelado | 1,364,347 |
-| Desviado | 160,387 |
-| **Total** | **67,837,175** |
+| Capa local | Archivos anuales | Filas leídas | Observación |
+|---|---:|---:|---|
+| Raw mensual | 131 | 67,837,552 | Cobertura completa de los archivos presentes. |
+| `clean` | 10 | 61,108,386 | Años 2013–2021 y 2023; no aparece 2022. |
+| `cuarentena` | 10 | 41 | Mismos años que `clean`; no aparece 2022. |
+| `dw_ready` | 11 | 67,837,518 | Incluye 2022, pero `clean` no; no concilia con raw ni con `clean`. |
 
-La tabla validada tiene columnas de calendario, identificadores y nombres de aerolínea/aeropuertos, zonas horarias local y UTC, horarios programados/reales, retrasos e indicadores, categoría y estado de vuelo, distancia, causas y archivo de origen. Se incluyen campos derivados como `categoria_retraso`, `estado_vuelo`, `crs_dep_utc`, `dep_utc`, `crs_arr_utc` y `arr_utc`.
+Las carpetas `clean` y `cuarentena` actuales no permiten verificar `raw = clean + cuarentena`, pues falta la partición 2022. La carpeta `dw_ready` contiene una partición 2022 y totales por año distintos a los outputs de la versión previa (67,837,175); su mezcla de versiones impide considerarla una liberación reconciliada. No se atribuye causa a la partición faltante sin un log de ejecución.
 
-## 2.2 Catálogos y cobertura de dimensiones
+Reglas de lectura que se mantienen:
 
-El notebook cargó catálogos BTS con 1,780 códigos de aerolínea y 6,918 IDs de aeropuerto, sin códigos duplicados ni descripciones vacías. En el conjunto `dw_ready` aparecen 21 aerolíneas y 396 aeropuertos; el cruce con los catálogos reporta 100% de correspondencia y cero IDs sin Lookup.
+- Los nulos de causas, código de cancelación y campos de llegada pueden ser estructurales; no deben convertirse automáticamente en cero.
+- `2400` se interpreta como `00:00`; el cambio de fecha requiere una regla explícita.
+- Los valores extremos de retraso no se eliminan solo por superar un umbral estadístico.
+- La deduplicación nueva es exacta sobre las 35 columnas disponibles. No identifica duplicados operativos que difieran en algún campo; además, la ausencia del número de vuelo impide formar una clave operativa fiable.
+- Falta octubre de 2020; cualquier comparación anual que use 2020 debe declararlo como año de once meses.
 
-Una diferencia importante para los requerimientos analíticos es que los 396 aeropuertos tienen `latitud` y `longitud` nulas en la dimensión construida. Por tanto, el catálogo resuelve códigos y nombres, pero **no deja listas las coordenadas para el mapa geográfico**. Se debe integrar una fuente de coordenadas y validar su cobertura antes de afirmar que el componente cartográfico está habilitado.
+## 4. Hallazgos exploratorios previos
 
-El notebook detecta una variación histórica de descripción para el ID 12544 (código `USA`, ciudad `Concord, NC` / `CONCORD, NC`) y cero conflictos en la fecha máxima reportada por aeropuerto. La normalización de ese caso debe registrarse en la regla de construcción de `dim_airport`.
+Los indicadores y visualizaciones que ya figuran en este documento y en el informe proceden de notebooks de análisis anteriores. Entre ellos se encuentran las tasas anuales K1, las tendencias por mes, día y hora, la comparación de aerolíneas por ruta-año y las curvas de evaluación predictiva. Son evidencia exploratoria reproducible de las versiones que indican sus notebooks, pero **no han sido recalculadas sobre las capas locales recién generadas**.
 
-## 2.3 Diagnósticos de fechas y UTC
+La serie anual reportada previamente situó K1 entre 9.94% (2020, once meses) y 21.85% (2014); para 2022 fue 21.08% y para 2023 20.56%. Las cifras deben volver a calcularse sobre un `clean` completo antes de presentarlas como resultados finales. El ranking aeroportuario sigue descartado: produjo tasas de 93–96% incompatibles con los agregados generales.
 
-La nueva exploración detecta, en vuelos operados, 22,278,592 diferencias de salida y 22,299,868 diferencias de llegada clasificadas como horarios sospechosamente anticipados (desfase ≤ −720 minutos), además de 3,048,113 discrepancias entre desfase de llegada UTC y `arr_delay_minutes`. El notebook prueba sumar 24 horas a estas diferencias: clasifica 22,172,646 casos como compatibles con ese ajuste y deja 127,228 para revisión. También hay una diferencia de seis casos entre los totales de sospecha de dos celdas del notebook.
+## 5. Diccionario y variables disponibles
 
-Estos valores son diagnósticos de conversión de hora local/UTC y cruce de medianoche, no evidencia de que el retraso de BTS esté mal medido. Antes de corregir los datos, el equipo debe revisar la lógica que compara timestamps y minutos, explicar los casos restantes y documentar qué campos se usarán para cada objetivo. En la carga piloto de enero de 2013 se reportaron 56 horarios programados UTC incompletos y 1,190 vuelos operados sin horario real UTC, aunque no hubo duraciones negativas ni inconsistencias de duración real.
+El diccionario actual describe campos BTS; debe indicar explícitamente qué columnas quedan en la selección de 35, las derivaciones añadidas por ETL y los atributos ausentes. La nueva capa no trae mediciones meteorológicas externas: `WeatherDelay` representa minutos de retraso atribuidos a meteorología. Tampoco incorpora coordenadas aeroportuarias.
 
-## 3. Diccionario y convenciones
+La versión antigua de `dw_ready` reportaba 58 columnas, zonas horarias, tiempos reales, campos derivados y 21 aerolíneas/396 aeropuertos con correspondencia en Lookup, aunque sin coordenadas. Esos atributos pertenecen a otra generación del dataset y no deben describirse como disponibles en la nueva salida sin verificar el esquema físico actual.
 
-El diccionario existente contiene definiciones para variables de periodo, aerolínea, aeropuertos, retrasos, estado del vuelo, distancias, causas y retorno a puerta. Convenciones destacadas:
+## 6. Riesgos y decisiones pendientes
 
-- `DayOfWeek`: 1=lunes hasta 7=domingo.
-- `CancellationCode`: A=aerolínea, B=meteorología, C=sistema aéreo nacional, D=seguridad.
-- Indicadores: 1=sí, 0=no, vacío=sin dato/no aplicable.
-- Horarios `HHMM` locales; BTS representa medianoche como `2400` en algunos campos.
-- Retrasos de salida y llegada en minutos; `DepDelayMinutes` y `ArrDelayMinutes` fijan adelantos en cero; `ArrDelay` conserva valores negativos.
-- Distancia en millas.
+- Completar y volver a generar los 11 años de `clean`, `cuarentena` y `dw_ready` con una única ejecución identificable.
+- Conciliar por año y mes los 67,837,552 registros raw, las reglas de exclusión y todos los conteos finales.
+- Corregir la auditoría recursiva que suma Parquet mensuales y consolidados anuales a la vez.
+- Versionar el esquema de 35 campos frente al `dw_ready` anterior de 58 campos y definir cuál alimentará PostgreSQL, EDA y modelos.
+- Revisar las reglas de UTC/medianoche y verificar coordenadas si sigue requerido el mapa.
+- Recalcular K1–K8, O1–O3 y gráficos sobre el dataset reconciliado; probar estabilidad por año.
+- Aplicar el mínimo de 100 vuelos válidos por grupo en rankings oficiales y documentar ponderación en O3.
 
-El diccionario debe actualizarse para reflejar solo columnas del conjunto final y agregar variables derivadas, claves del modelo dimensional, reglas de nulos y la fecha/versión de extracción.
+## Referencias de evidencia
 
-## 4. Hallazgos de calidad
-
-| Hallazgo | Evidencia del notebook | Interpretación/decisión anotada |
-|---|---|---|
-| Nulos por estado | Campos de llegada vacíos para cancelados/desviados; causas vacías cuando no hay retraso ≥15 min; código solo en cancelaciones. | Nulos estructurales; no sustituir automáticamente por cero. |
-| Vuelos normales incompletos | 5 sin registro de llegada; 350 de 9E en mayo de 2018 con hora/campos inconsistentes. | No imputar; enviar a cuarentena. |
-| Causas incompletas en retrasados | 4 vuelos retrasados ≥15 min con alguna causa nula. | No repartir ni imputar minutos. |
-| Estados contradictorios | 13 registros con `Cancelled = 1` y `Diverted = 1`, asociados a 2017, VX y F9. | Cuarentena. |
-| Duplicados de clave | 4 filas duplicadas según fecha + aerolínea + número + origen + destino + hora CRS; una versión puede tener más datos operativos. | Conservar la mejor operación según regla ETL y registrar la otra. |
-| Duplicados exactos | Otro notebook informa 21 copias exactas en 13 archivos. | La definición difiere del duplicado por clave; requiere explicitar criterio y conciliar. |
-| Horas | No convertibles reportados: 0; aparece `2400`. | Convertir a `00:00`; validar cambio de día y zona horaria por separado. |
-| Fechas y flags | `Year`, `Month`, `DayOfWeek`, `FlightDate` y los indicadores de 15 minutos se reportan coherentes. | Checks documentados en notebook. |
-| Outliers | Retrasos extremos plausibles; taxi-in/out muy altos potencialmente anómalos. | Conservar outliers plausibles; revisar valores imposibles y marcar taxi extremos. |
-| Categorías | El notebook declara pendiente revisar aerolíneas, códigos, estados, aeropuertos y ciudades. | Terminar auditoría contra catálogos antes de cerrar calidad. |
-| Cobertura temporal | Octubre 2020 ausente. | Informar como limitación; evaluar impacto en análisis anual. |
-
-## 5. Indicadores exploratorios disponibles
-
-El notebook `Analisis_Datos_Parquets.ipynb` presenta tasas anuales de llegada retrasada y otros indicadores. La definición de retraso usada es llegada con al menos 15 minutos de demora. Tasas K1 reportadas:
-
-| Año | K1 retraso llegada (%) | K2 puntualidad (%) | Duración media de retraso (min) | K4 cancelación (%) | Cobertura válida (%) |
-|---:|---:|---:|---:|---:|---:|
-| 2013 | 20.28 | 79.72 | 56.68 | 1.51 | 98.27 |
-| 2014 | 21.85 | 78.15 | 56.68 | 2.18 | 97.57 |
-| 2015 | 18.61 | 81.39 | 58.91 | 1.54 | 98.19 |
-| 2016 | 17.41 | 82.59 | 62.07 | 1.17 | 98.58 |
-| 2017 | 18.45 | 81.55 | 63.93 | 1.46 | 98.32 |
-| 2018 | 19.12 | 80.88 | 64.71 | 1.62 | 98.13 |
-| 2019 | 19.11 | 80.89 | 69.02 | 1.82 | 97.93 |
-| 2020 | 9.94 | 90.06 | 62.45 | 6.44 | 93.40 |
-| 2021 | 17.19 | 82.81 | 65.93 | 1.72 | 98.05 |
-| 2022 | 21.08 | 78.92 | 67.28 | 2.69 | 97.07 |
-| 2023 | 20.56 | 79.44 | 69.01 | 1.28 | 98.47 |
-
-**Reserva:** estas cifras se calcularon con una versión de Parquet y eliminación de duplicados exactos por archivo. Confirmar coincidencia con el conjunto `clean` y fórmulas oficiales antes de usarlas como baseline final. 2020 además carece de octubre.
-
-## 6. Riesgos y limitaciones de datos
-
-- Representatividad incompleta del año 2020.
-- Cambios operativos y de volumen entre años pueden confundir comparaciones temporales.
-- Causas reportadas solo en subconjuntos; `WeatherDelay` es minutos atribuidos a clima, no una observación meteorológica externa.
-- Los grupos pequeños pueden producir rankings inestables; el documento de negocio establece un mínimo de 100 vuelos válidos.
-- Las comparaciones de aerolíneas deben ajustar por ruta y periodo, y explicar tamaño/ponderación.
-
-## 7. Pendientes auditables
-
-- [ ] Conciliar filas por año/mes entre origen, carga raw, análisis y ETL.
-- [ ] Confirmar la cifra oficial de archivos mensuales y filas.
-- [ ] Resolver la diferencia de criterios entre duplicado exacto y duplicado por clave.
-- [ ] Completar perfiles de categorías con catálogos BTS.
-- [ ] Publicar diccionario actualizado para el dataset limpio y las dimensiones.
-- [ ] Documentar representatividad de octubre de 2020 ausente en cada comparación.
-- [ ] Registrar formalmente `dw_ready` (67,837,175) como versión analítica y reconciliarlo con el artefacto ETL anterior (67,837,176 clean).
-- [ ] Obtener coordenadas para los 396 aeropuertos o documentar faltantes y cobertura tras el cruce.
-- [ ] Revisar y aprobar la lógica local/UTC y las 127,228 diferencias aún no clasificadas como compatibles.
-
-## Nota de referencia
-
-Las cifras de `dw_ready`, esquema uniforme de 58 campos, cobertura mensual, estados, Lookup y diagnósticos UTC de esta actualización se extrajeron de los **outputs guardados** en `3-Data Preparation/Untitled0.ipynb` (celdas 8–27 y 29–55). El notebook declara como insumo el archivo `3-Data Preparation/dw_ready_parquet.rar`. Son resultados de ejecución del equipo revisados documentalmente; no se volvió a extraer ni procesar el archivo de 2.5 GB en esta revisión. Citar en el informe como **[D1]**.
-
-
-## Revisión general — 11 de diciembre de 2026
-
-La actualización del EDA precisa los nulos operativos: hay **972 registros** con faltantes de retraso no explicados por cancelación o desvío; **967** corresponden a 9E en mayo de 2018 y cinco a otros casos. En esos 967 registros, 634 carecen de retraso de salida y 350 de llegada (17 filas tienen ambos). Los horarios programados, distancia y duración programada sí están presentes. Se mantienen sin imputación ni eliminación hasta aclarar el origen. Además, se confirman 186 nulos de `CRSElapsedTime`: 173 vuelos cancelados y 13 desviados; ninguno en vuelos válidos.
-
-En análisis predictivo, la tasa positiva del conjunto de prueba 2023 fue 21.21% para retraso entre vuelos elegibles y 1.329% para cancelaciones. La muestra test contiene 196,847 casos elegibles para retraso (41,745 positivos) y 200,000 para cancelación (2,658 positivos); es una muestra, no censo. [D2]
-
-**Referencia añadida:** [D3] `Data Sets/Analisis_Datos_Parquets.ipynb`, celdas 14–20, y [D2] celdas 11, 16–17. Las cifras históricas estructurales [D1] no cambian.
+- **[D6]** `2-Data Understanding/01_Transformacion_CSV_Parquet.ipynb`, selección de columnas, transformación mensual/anual y outputs de inventario/EDA. El conteo duplicado de 135,675,104 proviene de recorrer ambos niveles de archivos.
+- **[D7]** `3-Data Preparation/02_etl.ipynb`, código del nuevo flujo. Las reglas están escritas, pero el notebook no conserva outputs de ejecución.
+- **[D8]** Auditoría de solo lectura de los Parquet existentes en `parquet_anio/`, `clean/`, `cuarentena/` y `dw_ready/`, realizada el 12-dic-2026. Refleja el estado de archivos locales en esa fecha y detecta capas incompletas/no conciliadas.
+- **[D1]** `3-Data Preparation/Untitled0.ipynb`, outputs de una generación anterior de `dw_ready` (67,837,175 filas, 58 columnas, 11 particiones); evidencia histórica que no describe automáticamente las capas recién regeneradas.
